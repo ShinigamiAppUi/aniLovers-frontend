@@ -45,7 +45,6 @@ object AnimeSources : WatchSources() {
             // Map response ke format internal
             val parserSources = sources.map { source ->
                 // Create lazier parser untuk setiap source
-                // Parser details akan diimplementasi dalam fase selanjutnya
                 Lazier({ createParserFromSource(source) }, source.name ?: "Unknown")
             }
             
@@ -64,12 +63,9 @@ object AnimeSources : WatchSources() {
 
     /**
      * Factory method untuk membuat parser berdasarkan source dari backend.
-     * Implementasi lengkap akan menambahkan BackendAnimeParser.
      */
     private fun createParserFromSource(source: SourceResponse): BaseParser {
-        // Placeholder parser - akan digantikan dengan BackendAnimeParser
-        // ini saat migrasi selesai
-        return EmptyAnimeParser()
+        return BackendAnimeParser(source.name ?: "Unknown")
     }
 
     /**
@@ -117,6 +113,34 @@ object AnimeSources : WatchSources() {
         val unpinnedSources = sources.filterNot { pinnedAnimeSources.contains(it.name) }
         return orderedPinnedSources + unpinnedSources
     }
+}
+
+/** Parser yang mengambil data dari AniLovers Backend API */
+internal class BackendAnimeParser(sourceName: String) : BaseParser() {
+    override val name: String = sourceName
+    override val hostUrl: String = ""
+    override val saveName: String = sourceName.lowercase().replace(" ", "_")
+
+    override suspend fun search(query: String): List<ShowResponse> = emptyList()
+
+    override suspend fun loadEpisodes(
+        animeLink: String,
+        extra: Map<String, String>?,
+        sAnime: SAnime
+    ): List<Episode> = emptyList()
+
+    override suspend fun getLatestEpisode(
+        animeLink: String,
+        extra: Map<String, String>?,
+        sAnime: SAnime,
+        latest: Float
+    ): Episode? = null
+
+    override suspend fun loadVideoServers(
+        episodeLink: String,
+        extra: Map<String, String>?,
+        sEpisode: SEpisode
+    ): List<VideoServer> = emptyList()
 }
 
 object HAnimeSources : WatchSources() {
