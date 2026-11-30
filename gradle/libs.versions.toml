@@ -143,6 +143,11 @@ okhttp-doh = "com.squareup.okhttp3:okhttp-dnsoverhttps:5.5.1"
 okhttp-zstd = "com.squareup.okhttp3:okhttp-zstd:5.5.1"
 okio = "com.squareup.okio:okio:3.18.2"
 
+# Retrofit
+retrofit = "com.squareup.retrofit2:retrofit:3.0.0"
+retrofit-gson = "com.squareup.retrofit2:converter-gson:3.0.0"
+retrofit-scalars = "com.squareup.retrofit2:converter-scalars:3.0.0"
+
 # libtorrent4j
 libtorrent4j = { group = "org.libtorrent4j", name = "libtorrent4j", version.ref = "libtorrent4j" }
 libtorrent4j-android-arm = { group = "org.libtorrent4j", name = "libtorrent4j-android-arm", version.ref = "libtorrent4j" }

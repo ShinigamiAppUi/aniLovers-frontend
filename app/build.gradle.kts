@@ -225,6 +225,8 @@ dependencies {
     implementation(libs.bundles.groupie)
     implementation(libs.bundles.rx)
     implementation(libs.bundles.okhttp)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
     implementation(libs.okio)
 
     // Archive support (local source)
