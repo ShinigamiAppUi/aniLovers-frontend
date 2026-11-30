@@ -8,8 +8,8 @@
         android:shortcutLongLabel="@string/shortcut_search_desc">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="ani.dantotsu"
-            android:targetClass="ani.dantotsu.MainActivity">
+            android:targetPackage="app.anilovers"
+            android:targetClass="app.anilovers.MainActivity">
             <extra
                 android:name="shortcut_action"
                 android:value="search" />
@@ -23,8 +23,8 @@
         android:shortcutLongLabel="@string/shortcut_anime_desc">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="ani.dantotsu"
-            android:targetClass="ani.dantotsu.MainActivity">
+            android:targetPackage="app.anilovers"
+            android:targetClass="app.anilovers.MainActivity">
             <extra
                 android:name="shortcut_tab"
                 android:value="0" />
@@ -38,8 +38,8 @@
         android:shortcutLongLabel="@string/shortcut_manga_desc">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="ani.dantotsu"
-            android:targetClass="ani.dantotsu.MainActivity">
+            android:targetPackage="app.anilovers"
+            android:targetClass="app.anilovers.MainActivity">
             <extra
                 android:name="shortcut_tab"
                 android:value="2" />
@@ -53,8 +53,8 @@
         android:shortcutLongLabel="@string/shortcut_downloads_desc">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="ani.dantotsu"
-            android:targetClass="ani.dantotsu.MainActivity">
+            android:targetPackage="app.anilovers"
+            android:targetClass="app.anilovers.MainActivity">
             <extra
                 android:name="shortcut_action"
                 android:value="downloads" />

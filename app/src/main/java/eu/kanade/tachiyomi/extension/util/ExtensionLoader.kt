@@ -5,14 +5,14 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.pm.PackageInfoCompat
-import ani.dantotsu.connections.crashlytics.CrashlyticsInterface
-import ani.dantotsu.media.MediaType
-import ani.dantotsu.parsers.NovelInterface
-import ani.dantotsu.parsers.novel.NovelExtension
-import ani.dantotsu.parsers.novel.NovelLoadResult
-import ani.dantotsu.settings.saving.PrefManager
-import ani.dantotsu.settings.saving.PrefName
-import ani.dantotsu.util.Logger
+import app.anilovers.connections.crashlytics.CrashlyticsInterface
+import app.anilovers.media.MediaType
+import app.anilovers.parsers.NovelInterface
+import app.anilovers.parsers.novel.NovelExtension
+import app.anilovers.parsers.novel.NovelLoadResult
+import app.anilovers.settings.saving.PrefManager
+import app.anilovers.settings.saving.PrefName
+import app.anilovers.util.Logger
 import dalvik.system.PathClassLoader
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.animesource.AnimeCatalogueSource
@@ -35,8 +35,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import ani.dantotsu.core.metro.GraphProvider
-import ani.dantotsu.di.AppGraph
+import app.anilovers.core.metro.GraphProvider
+import app.anilovers.di.AppGraph
 import java.util.Locale
 import java.io.File
 
@@ -505,7 +505,7 @@ internal object ExtensionLoader {
 
         val lang = resolveAnimeLanguage(sources)
 
-        val savedRepo = ani.dantotsu.parsers.ExtensionRepoMetaHelper.getInstalledExtensionRepo(pkgName)
+        val savedRepo = app.anilovers.parsers.ExtensionRepoMetaHelper.getInstalledExtensionRepo(pkgName)
         val extension = AnimeExtension.Installed(
             name = extName,
             pkgName = pkgName,
@@ -721,7 +721,7 @@ internal object ExtensionLoader {
 
         val lang = resolveMangaLanguage(sources)
 
-        val savedRepo = ani.dantotsu.parsers.ExtensionRepoMetaHelper.getInstalledExtensionRepo(pkgName)
+        val savedRepo = app.anilovers.parsers.ExtensionRepoMetaHelper.getInstalledExtensionRepo(pkgName)
         val extension = MangaExtension.Installed(
             name = extName,
             pkgName = pkgName,
@@ -891,7 +891,7 @@ internal object ExtensionLoader {
             return NovelLoadResult.Error(if (e is Exception) e else Exception(e))
         }
 
-        val savedRepo = ani.dantotsu.parsers.ExtensionRepoMetaHelper.getInstalledExtensionRepo(pkgName)
+        val savedRepo = app.anilovers.parsers.ExtensionRepoMetaHelper.getInstalledExtensionRepo(pkgName)
         val extension = NovelExtension.Installed(
             name = extName,
             pkgName = pkgName,
@@ -924,8 +924,8 @@ internal object ExtensionLoader {
         candidateNames.add("$pkgName.${cleanLabel.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }}")
         candidateNames.add("$pkgName.$pkgSuffix")
         candidateNames.add("$pkgName.${pkgSuffix.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }}")
-        candidateNames.add("ani.dantotsu.extension.novel.$pkgSuffix.$cleanLabel")
-        candidateNames.add("ani.dantotsu.extension.novel.$pkgSuffix.${pkgSuffix.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }}")
+        candidateNames.add("app.anilovers.extension.novel.$pkgSuffix.$cleanLabel")
+        candidateNames.add("app.anilovers.extension.novel.$pkgSuffix.${pkgSuffix.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }}")
         if (pkgName.contains('.')) {
             candidateNames.add("${pkgName.substringBeforeLast('.')}.$pkgSuffix.$cleanLabel")
         }
@@ -958,21 +958,21 @@ internal object ExtensionLoader {
 
             object : NovelInterface {
                 @Suppress("UNCHECKED_CAST")
-                override suspend fun search(query: String, client: com.lagradost.nicehttp.Requests): List<ani.dantotsu.parsers.ShowResponse> {
+                override suspend fun search(query: String, client: com.lagradost.nicehttp.Requests): List<app.anilovers.parsers.ShowResponse> {
                     val searchMethod = instanceClass.methods.first { it.name == "search" }
                     val result = kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn<Any?> { cont ->
                         searchMethod.invoke(instance, query, client, cont)
                     }
-                    return (result as? List<*>)?.filterIsInstance<ani.dantotsu.parsers.ShowResponse>() ?: emptyList()
+                    return (result as? List<*>)?.filterIsInstance<app.anilovers.parsers.ShowResponse>() ?: emptyList()
                 }
 
                 @Suppress("UNCHECKED_CAST")
-                override suspend fun loadBook(link: String, extra: Map<String, String>?, client: com.lagradost.nicehttp.Requests): ani.dantotsu.parsers.Book {
+                override suspend fun loadBook(link: String, extra: Map<String, String>?, client: com.lagradost.nicehttp.Requests): app.anilovers.parsers.Book {
                     val loadMethod = instanceClass.methods.first { it.name == "loadBook" }
                     val result = kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn<Any?> { cont ->
                         loadMethod.invoke(instance, link, extra, client, cont)
                     }
-                    return result as? ani.dantotsu.parsers.Book ?: ani.dantotsu.parsers.Book("", "", "", emptyList())
+                    return result as? app.anilovers.parsers.Book ?: app.anilovers.parsers.Book("", "", "", emptyList())
                 }
             }
         } catch (e: Throwable) {
@@ -998,10 +998,10 @@ internal object ExtensionLoader {
     private fun isNovelPackageAnExtension(pkgInfo: PackageInfo): Boolean {
         val meta = pkgInfo.applicationInfo?.metaData
         val hasFeature = pkgInfo.reqFeatures.orEmpty().any {
-            it.name == "dantotsu.novelextension" || it.name == "ani.dantotsu.novelextension"
+            it.name == "dantotsu.novelextension" || it.name == "app.anilovers.novelextension"
         }
         if (hasFeature) return true
-        return pkgInfo.packageName.startsWith("ani.dantotsu.extension.novel") ||
+        return pkgInfo.packageName.startsWith("app.anilovers.extension.novel") ||
                 pkgInfo.packageName.contains(".extension.novel") ||
                 meta?.containsKey("dantotsu.novelextension.class") == true
     }

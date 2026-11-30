@@ -8,11 +8,11 @@ import android.content.IntentFilter
 import android.net.Uri
 import androidx.annotation.CallSuper
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
-import ani.dantotsu.addons.download.DownloadAddonManager
-import ani.dantotsu.media.AddonType
-import ani.dantotsu.media.MediaType
-import ani.dantotsu.media.Type
-import ani.dantotsu.parsers.novel.NovelExtensionManager
+import app.anilovers.addons.download.DownloadAddonManager
+import app.anilovers.media.AddonType
+import app.anilovers.media.MediaType
+import app.anilovers.media.Type
+import app.anilovers.parsers.novel.NovelExtensionManager
 import eu.kanade.tachiyomi.extension.InstallStep
 import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
 import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager

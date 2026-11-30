@@ -1,4 +1,4 @@
-package ani.dantotsu.others
+package app.anilovers.others
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -13,21 +13,21 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.fragment.app.FragmentActivity
-import ani.dantotsu.BuildConfig
-import ani.dantotsu.Mapper
-import ani.dantotsu.R
-import ani.dantotsu.buildMarkwon
-import ani.dantotsu.client
-import ani.dantotsu.connections.comments.CommentsAPI
-import ani.dantotsu.currContext
-import ani.dantotsu.decodeBase64ToString
-import ani.dantotsu.logError
-import ani.dantotsu.openLinkInBrowser
-import ani.dantotsu.settings.saving.PrefManager
-import ani.dantotsu.snackString
-import ani.dantotsu.toast
-import ani.dantotsu.tryWithSuspend
-import ani.dantotsu.util.Logger
+import app.anilovers.BuildConfig
+import app.anilovers.Mapper
+import app.anilovers.R
+import app.anilovers.buildMarkwon
+import app.anilovers.client
+import app.anilovers.connections.comments.CommentsAPI
+import app.anilovers.currContext
+import app.anilovers.decodeBase64ToString
+import app.anilovers.logError
+import app.anilovers.openLinkInBrowser
+import app.anilovers.settings.saving.PrefManager
+import app.anilovers.snackString
+import app.anilovers.toast
+import app.anilovers.tryWithSuspend
+import app.anilovers.util.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -167,7 +167,7 @@ object AppUpdater {
     }
 
     private fun isOutdated(latestTag: String, currentVersion: String): Boolean =
-        ani.dantotsu.util.VersionUtil.isOutdated(latestTag, currentVersion)
+        app.anilovers.util.VersionUtil.isOutdated(latestTag, currentVersion)
 
 
     //Blatantly kanged from https://github.com/LagradOst/CloudStream-3/blob/master/app/src/main/java/com/lagradost/cloudstream3/utils/InAppUpdater.kt

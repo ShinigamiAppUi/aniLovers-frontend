@@ -1,4 +1,4 @@
-package ani.dantotsu.connections.crashlytics
+package app.anilovers.connections.crashlytics
 
 class CrashlyticsFactory {
     companion object {

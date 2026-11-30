@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <ani.dantotsu.media.anime.mpv.DantotsuPlayerView
+    <app.anilovers.media.anime.mpv.DantotsuPlayerView
         android:id="@+id/player_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

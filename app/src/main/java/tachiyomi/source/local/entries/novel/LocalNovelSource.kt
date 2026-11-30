@@ -2,9 +2,9 @@ package tachiyomi.source.local.entries.novel
 
 import android.content.Context
 import androidx.documentfile.provider.DocumentFile
-import ani.dantotsu.settings.saving.PrefManager
-import ani.dantotsu.settings.saving.PrefName
-import ani.dantotsu.util.Logger
+import app.anilovers.settings.saving.PrefManager
+import app.anilovers.settings.saving.PrefName
+import app.anilovers.util.Logger
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.model.FilterList

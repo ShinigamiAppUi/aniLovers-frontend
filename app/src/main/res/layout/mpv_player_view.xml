@@ -52,7 +52,7 @@
         android:layout_marginBottom="16dp"
         android:visibility="gone" />
 
-    <ani.dantotsu.others.Xubtitle
+    <app.anilovers.others.Xubtitle
         android:id="@+id/customSubtitleView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

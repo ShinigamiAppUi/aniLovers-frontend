@@ -1,10 +1,10 @@
 package eu.kanade.tachiyomi.extension.util
 
-import ani.dantotsu.asyncMap
-import ani.dantotsu.parsers.ExtensionRepoMetaHelper
-import ani.dantotsu.settings.saving.PrefManager
-import ani.dantotsu.settings.saving.PrefName
-import ani.dantotsu.util.Logger
+import app.anilovers.asyncMap
+import app.anilovers.parsers.ExtensionRepoMetaHelper
+import app.anilovers.settings.saving.PrefManager
+import app.anilovers.settings.saving.PrefName
+import app.anilovers.util.Logger
 import eu.kanade.tachiyomi.extension.api.NetworkLegacyExtensionRepo
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper

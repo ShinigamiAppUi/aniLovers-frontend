@@ -43,12 +43,12 @@ fun computeGitCommitHash(): String {
 val gitCommitHash = computeGitCommitHash()
 
 android {
-    namespace = "ani.dantotsu"
+    namespace = "app.anilovers"
     compileSdk = 37
     compileSdkMinor = 2
 
     defaultConfig {
-        applicationId = "ani.dantotsu"
+        applicationId = "app.anilovers"
         minSdk = 26
         targetSdk = 36
 

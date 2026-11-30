@@ -114,7 +114,7 @@
                 android:visibility="gone"
                 app:layout_collapseMode="pin">
 
-                <ani.dantotsu.media.anime.mpv.DantotsuPlayerView
+                <app.anilovers.media.anime.mpv.DantotsuPlayerView
                     android:id="@+id/compactPlayerView"
                     android:layout_width="match_parent"
                     android:layout_height="220dp" />

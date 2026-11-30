@@ -1,0 +1,12 @@
+package app.anilovers.connections.anilist
+
+import java.io.Serializable
+
+data class BannerImage(
+    val url: String?,
+    var time: Long,
+) : Serializable {
+    fun checkTime(): Boolean {
+        return System.currentTimeMillis() - time >= 1000L * 60 * 60 * 24
+    }
+}

@@ -3,8 +3,8 @@ package tachiyomi.source.local.entries.manga
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
-import ani.dantotsu.media.MediaNameAdapter
-import ani.dantotsu.util.Logger
+import app.anilovers.media.MediaNameAdapter
+import app.anilovers.util.Logger
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.UnmeteredSource
@@ -465,8 +465,8 @@ class LocalMangaSource(
         private val SUPPORTED_IMAGE_EXTENSIONS = listOf("jpg", "jpeg", "png", "webp", "gif", "bmp")
 
         fun getBaseDirectory(context: Context): DocumentFile? {
-            val uriString = ani.dantotsu.settings.saving.PrefManager
-                .getVal<String>(ani.dantotsu.settings.saving.PrefName.LocalDir)
+            val uriString = app.anilovers.settings.saving.PrefManager
+                .getVal<String>(app.anilovers.settings.saving.PrefName.LocalDir)
             if (uriString.isBlank()) return null
             val uri = Uri.parse(uriString)
             return DocumentFile.fromTreeUri(context, uri)

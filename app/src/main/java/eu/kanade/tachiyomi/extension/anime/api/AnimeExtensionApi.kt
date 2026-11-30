@@ -1,7 +1,7 @@
 package eu.kanade.tachiyomi.extension.anime.api
 
-import ani.dantotsu.parsers.ExtensionRepoMetaHelper
-import ani.dantotsu.settings.saving.PrefName
+import app.anilovers.parsers.ExtensionRepoMetaHelper
+import app.anilovers.settings.saving.PrefName
 import eu.kanade.tachiyomi.extension.anime.model.AnimeExtension
 import eu.kanade.tachiyomi.extension.anime.model.AvailableAnimeSources
 import eu.kanade.tachiyomi.extension.api.IntOrStringSerializer

@@ -426,13 +426,13 @@
                 android:minHeight="120dp"
                 android:layout_marginVertical="8dp"
                 android:visibility="gone">
-                <ani.dantotsu.others.SkeletonView
+                <app.anilovers.others.SkeletonView
                     android:id="@+id/homeUserStatusProgressBar"
                     android:tag="circles"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
 
-                <ani.dantotsu.FadingEdgeRecyclerView
+                <app.anilovers.FadingEdgeRecyclerView
                     android:id="@+id/homeUserStatusRecyclerView"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -482,7 +482,7 @@
                         tools:ignore="ContentDescription" />
                 </LinearLayout>
 
-                <ani.dantotsu.FadingEdgeRecyclerView
+                <app.anilovers.FadingEdgeRecyclerView
                     android:id="@+id/homeHiddenItemsRecyclerView"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -568,14 +568,14 @@
                             tools:ignore="TextContrastCheck" />
                     </LinearLayout>
 
-                    <ani.dantotsu.others.SkeletonView
+                    <app.anilovers.others.SkeletonView
                         android:id="@+id/homeWatchingProgressBar"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:tag="covers" />
 
-                    <ani.dantotsu.FadingEdgeRecyclerView
+                    <app.anilovers.FadingEdgeRecyclerView
                         android:id="@+id/homeWatchingRecyclerView"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -660,14 +660,14 @@
 
                     </LinearLayout>
 
-                    <ani.dantotsu.others.SkeletonView
+                    <app.anilovers.others.SkeletonView
                         android:id="@+id/homeFavAnimeProgressBar"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:tag="covers" />
 
-                    <ani.dantotsu.FadingEdgeRecyclerView
+                    <app.anilovers.FadingEdgeRecyclerView
                         android:id="@+id/homeFavAnimeRecyclerView"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -755,14 +755,14 @@
                             tools:ignore="TextContrastCheck" />
                     </LinearLayout>
 
-                    <ani.dantotsu.others.SkeletonView
+                    <app.anilovers.others.SkeletonView
                         android:id="@+id/homePlannedAnimeProgressBar"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:tag="covers" />
 
-                    <ani.dantotsu.FadingEdgeRecyclerView
+                    <app.anilovers.FadingEdgeRecyclerView
                         android:id="@+id/homePlannedAnimeRecyclerView"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -850,14 +850,14 @@
                             tools:ignore="TextContrastCheck" />
                     </LinearLayout>
 
-                    <ani.dantotsu.others.SkeletonView
+                    <app.anilovers.others.SkeletonView
                         android:id="@+id/homeReadingProgressBar"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:tag="covers" />
 
-                    <ani.dantotsu.FadingEdgeRecyclerView
+                    <app.anilovers.FadingEdgeRecyclerView
                         android:id="@+id/homeReadingRecyclerView"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -941,14 +941,14 @@
 
                     </LinearLayout>
 
-                    <ani.dantotsu.others.SkeletonView
+                    <app.anilovers.others.SkeletonView
                         android:id="@+id/homeFavMangaProgressBar"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:tag="covers" />
 
-                    <ani.dantotsu.FadingEdgeRecyclerView
+                    <app.anilovers.FadingEdgeRecyclerView
                         android:id="@+id/homeFavMangaRecyclerView"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1037,14 +1037,14 @@
                             tools:ignore="TextContrastCheck" />
                     </LinearLayout>
 
-                    <ani.dantotsu.others.SkeletonView
+                    <app.anilovers.others.SkeletonView
                         android:id="@+id/homePlannedMangaProgressBar"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:tag="covers" />
 
-                    <ani.dantotsu.FadingEdgeRecyclerView
+                    <app.anilovers.FadingEdgeRecyclerView
                         android:id="@+id/homePlannedMangaRecyclerView"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1126,14 +1126,14 @@
                             android:textAlignment="center" />
                     </LinearLayout>
 
-                    <ani.dantotsu.others.SkeletonView
+                    <app.anilovers.others.SkeletonView
                         android:id="@+id/homeMissingSequelsProgressBar"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:tag="covers" />
 
-                    <ani.dantotsu.FadingEdgeRecyclerView
+                    <app.anilovers.FadingEdgeRecyclerView
                         android:id="@+id/homeMissingSequelsRecyclerView"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1216,14 +1216,14 @@
 
                     </LinearLayout>
 
-                    <ani.dantotsu.others.SkeletonView
+                    <app.anilovers.others.SkeletonView
                         android:id="@+id/homeRecommendedProgressBar"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:tag="covers" />
 
-                    <ani.dantotsu.FadingEdgeRecyclerView
+                    <app.anilovers.FadingEdgeRecyclerView
                         android:id="@+id/homeRecommendedRecyclerView"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
