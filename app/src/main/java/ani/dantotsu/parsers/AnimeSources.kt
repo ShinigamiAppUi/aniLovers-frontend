@@ -4,56 +4,100 @@ import ani.dantotsu.Lazier
 import ani.dantotsu.lazyList
 import ani.dantotsu.settings.saving.PrefManager
 import ani.dantotsu.settings.saving.PrefName
-import eu.kanade.tachiyomi.extension.anime.model.AnimeExtension
+import kotlinx.coroutines.flow.MutableStateFlow
+import ani.dantotsu.connections.anilovers.*
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 
+/**
+ * AnimeSources bridge ke AniLovers Backend API publik.
+ * 
+ * Fungsi ini menggantikan [init()] lama yang bergantung pada ekstensi Tachiyomi.
+ * Saat ini source diambil dari [AniloversBackendClient.api].
+ * 
+ * Catatan: Parser tetap menggunakan struktur WatchSources yang sama, hanya
+ * sumber datanya berubah dari extension ke backend API.
+ */
 object AnimeSources : WatchSources() {
+
     override var list: List<Lazier<BaseParser>> = emptyList()
     var pinnedAnimeSources: List<String> = emptyList()
+
+    /** Menunjukkan apakah AnimeSources sudah terinisialisasi */
     var isInitialized = false
+        private set
 
-    suspend fun init(
-        fromExtensions: StateFlow<List<AnimeExtension.Installed>>,
-        extensionManager: eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager? = null
+    /** Flow status inisialisasi untuk observator */
+    private val initStatus = MutableStateFlow(false)
+    val initStatusFlow: MutableStateFlow<Boolean> get() = initStatus
+
+    /**
+     * Inisialisasi dari AniLovers Backend API.
+     * Memanggil GET /v1/public/sources untuk mendapatkan daftar source aktif.
+     */
+    suspend fun initFromBackend(
+        client: AniloversBackendApi = AniloversBackendClient.api
     ) {
-        extensionManager?.awaitInitialized()
-        pinnedAnimeSources =
-            PrefManager.getNullableVal<List<String>>(PrefName.AnimeSourcesOrder, null)
-                ?: emptyList()
-
-        val initialExtensions = fromExtensions.value
-        list = sortPinnedAnimeSources(
-            createParsersFromExtensions(initialExtensions),
-            pinnedAnimeSources
-        ) + listOf(
-            Lazier({ TorrentAnimeParser() }, "Torrent"),
-            Lazier({ LocalAnimeParser() }, "Local"),
-            Lazier({ OfflineAnimeParser() }, "Downloaded")
-        )
-        isInitialized = true
-
-        fromExtensions.collect { extensions ->
-            list = sortPinnedAnimeSources(
-                createParsersFromExtensions(extensions),
-                pinnedAnimeSources
-            ) + listOf(
-                Lazier({ TorrentAnimeParser() }, "Torrent"),
-                Lazier({ LocalAnimeParser() }, "Local"),
-                Lazier({ OfflineAnimeParser() }, "Downloaded")
-            )
+        try {
+            // Ambil daftar source dari backend publik
+            val sources = client.getSources()
+            
+            // Map response ke format internal
+            val parserSources = sources.map { source ->
+                // Create lazier parser untuk setiap source
+                // Parser details akan diimplementasi dalam fase selanjutnya
+                Lazier({ createParserFromSource(source) }, source.name ?: "Unknown")
+            }
+            
+            list = parserSources
+            isInitialized = true
+            initStatus.value = true
+        } catch (e: Exception) {
+            // Jika gagal ambil dari backend, tetap kosong namun tanda tidak initialized
+            list = emptyList()
+            isInitialized = false
+            initStatus.value = false
+            // Log error untuk debugging
+            ani.dantotsu.util.Logger.log("Gagal init AnimeSources dari backend: ${e.message}")
         }
     }
 
-    fun performReorderAnimeSources() {
-        list = list.filter { it.name != "Torrent" && it.name != "Local" && it.name != "Downloaded" }
-        list = sortPinnedAnimeSources(list, pinnedAnimeSources) + listOf(
-            Lazier({ TorrentAnimeParser() }, "Torrent"),
-            Lazier({ LocalAnimeParser() }, "Local"),
-            Lazier({ OfflineAnimeParser() }, "Downloaded")
-        )
+    /**
+     * Factory method untuk membuat parser berdasarkan source dari backend.
+     * Implementasi lengkap akan menambahkan BackendAnimeParser.
+     */
+    private fun createParserFromSource(source: SourceResponse): BaseParser {
+        // Placeholder parser - akan digantikan dengan BackendAnimeParser
+        // ini saat migrasi selesai
+        return EmptyAnimeParser()
     }
 
+    /**
+     * Migrasi: inisialisasi lama untuk kompatibilitas build.
+     * Parameter lama tetap diterima tapi data akan diabaikan.
+     * @deprecated Gunakan initFromBackend() sebagai gantinya
+     */
+    @Deprecated("Gunakan initFromBackend() - ini hanya untuk kompatibilitas build", ReplaceWith("initFromBackend()"))
+    suspend fun init(
+        fromExtensions: StateFlow<List<AnimeExtension.Installed>>?,
+        extensionManager: eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager? = null
+    ) {
+        // Migrasi: langsung ke backend initialization
+        initFromBackend()
+    }
+
+    // Helper untuk mendapatkan pinned sources (akan dipakai saat migrasi)
+    fun getPinnedAnimeSources(): List<String> {
+        return pinnedAnimeSources
+    }
+
+    fun performReorderAnimeSources() {
+        // Implementasi akan ada di fase selanjutnya
+        // Saat ini hanya filter sumber non-aktif
+        list = list.filter { it.name != "Torrent" && it.name != "Local" && it.name != "Downloaded" }
+    }
+
+    // Fungsi-fungsi helper lama (dibiarkan untuk kompatibilitas)
     private fun createParsersFromExtensions(extensions: List<AnimeExtension.Installed>): List<Lazier<BaseParser>> {
         return extensions.map { extension ->
             val name = extension.name
@@ -74,7 +118,6 @@ object AnimeSources : WatchSources() {
         return orderedPinnedSources + unpinnedSources
     }
 }
-
 
 object HAnimeSources : WatchSources() {
     private val aList: List<Lazier<BaseParser>> = lazyList(
