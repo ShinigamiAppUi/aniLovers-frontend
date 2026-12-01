@@ -1,21 +1,24 @@
 package app.anilovers.connections.anilovers
 
+import com.google.gson.annotations.SerializedName
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+// Backend mengirim field snake_case (lihat AnimeSource di sqlcgen), jadi tiap
+// field yang namanya berbeda wajib diberi @SerializedName.
 data class SourceResponse(
     val id: String?,
     val name: String?,
-    val displayName: String?,
-    val baseUrl: String?,
+    @SerializedName("display_name") val displayName: String?,
+    @SerializedName("base_url") val baseUrl: String?,
     val language: String?,
-    val streamType: String?,
-    val contentType: String?,
+    @SerializedName("stream_type") val streamType: String?,
+    @SerializedName("content_type") val contentType: String?,
     val priority: Int?,
-    val isActive: Boolean?,
+    @SerializedName("is_active") val isActive: Boolean?,
     val health: String?
 )
 
@@ -45,9 +48,17 @@ interface AniloversBackendApi {
     @GET("v1/public/sources/anime")
     suspend fun getAnimeSources(): List<SourceResponse>
 
-    @GET("v1/anime")
+    /**
+     * Pencarian katalog backend. Endpoint-nya `v1/search` (bukan `v1/anime`).
+     * [source] adalah nama source di backend; backend memakainya untuk membatasi
+     * hasil ke judul yang punya episode dari source tersebut.
+     */
+    @GET("v1/search")
     suspend fun searchAnime(
-        @Query("search") query: String
+        @Query("q") query: String,
+        @Query("source") source: String? = null,
+        @Query("type") type: String = "anime",
+        @Query("limit") limit: Int = 50
     ): ApiResponse<List<AnimeSearchResponse>>
 
     @GET("v1/anime/{id}/episodes")
@@ -57,11 +68,11 @@ interface AniloversBackendApi {
 }
 
 object AniloversBackendClient {
-    private const val BASE_URL = "https://api.ani lovers.app/" // Nanti disesuaikan dengan VPS / domain backend
+    const val BASE_URL = "http://127.0.0.1:8080/" // Nanti disesuaikan dengan VPS / domain backend
 
     val api: AniloversBackendApi by lazy {
         Retrofit.Builder()
-            .baseUrl("http://127.0.0.1:8080/") // Default lokal VPS atau production
+            .baseUrl(BASE_URL)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(AniloversBackendApi::class.java)

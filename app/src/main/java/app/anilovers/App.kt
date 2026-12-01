@@ -167,7 +167,7 @@ class App : Application(), GraphProvider<AppGraph> {
                 delay(1500)
                 animeExtensionManager.findAvailableExtensions()
             }
-            AnimeSources.init(animeExtensionManager.installedExtensionsFlow, animeExtensionManager)
+            AnimeSources.initFromBackend()
         }
         applicationScope.launch(Dispatchers.IO) {
             mangaExtensionManager = Injekt.get()

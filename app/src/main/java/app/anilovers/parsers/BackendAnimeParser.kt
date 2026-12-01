@@ -1,42 +1,61 @@
 package app.anilovers.parsers
 
+import app.anilovers.FileUrl
+import app.anilovers.connections.anilovers.AniloversBackendApi
 import app.anilovers.connections.anilovers.AniloversBackendClient
-import app.anilovers.media.Media
-import app.anilovers.media.anime.Episode
+import app.anilovers.connections.anilovers.SourceResponse
 import app.anilovers.util.Logger
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.animesource.model.SEpisode
+import eu.kanade.tachiyomi.animesource.model.Video as AniVideo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.net.URLDecoder
-import java.net.URLEncoder
+
+/** Nama tampilan satu source backend, dipakai juga sebagai label di daftar source. */
+internal fun SourceResponse.parserDisplayName(): String =
+    displayName?.takeIf { it.isNotBlank() }
+        ?: name?.takeIf { it.isNotBlank() }
+        ?: "AniLovers"
 
 /**
- * Concrete implementation of BackendAnimeParser that fetches content directly 
- * from the AniLovers Backend REST API (replacing Tachiyomi extensions).
+ * Satu-satunya parser anime yang mengambil data langsung dari AniLovers Backend API.
+ *
+ * Setiap source backend diwakili satu instance kelas ini, sehingga pencarian dan
+ * penyimpanan ShowResponse selalu terikat ke source miliknya (`sourceKey`).
  */
-class ConcreteBackendAnimeParser(
-    override val name: String = "AniLovers Backend",
-    override val saveName: String = "anilovers_backend",
-    override val hostUrl: String = "http://127.0.0.1:8080"
-) : BackendAnimeParser() {
+class BackendAnimeParser(
+    private val source: SourceResponse,
+    private val api: AniloversBackendApi = AniloversBackendClient.api
+) : AnimeParser() {
 
-    private val api = AniloversBackendClient.api
+    /** Identitas source di backend (kolom `anime_sources.name`). */
+    private val sourceKey: String? =
+        source.name?.takeIf { it.isNotBlank() } ?: source.id?.takeIf { it.isNotBlank() }
+
+    override val name: String = source.parserDisplayName()
+
+    override val saveName: String =
+        "backend_" + (sourceKey ?: name).lowercase().replace(" ", "_")
+
+    // hostUrl tidak boleh kosong: BaseParser.checkIfVariablesAreEmpty() memakainya.
+    override val hostUrl: String =
+        source.baseUrl?.takeIf { it.isNotBlank() } ?: AniloversBackendClient.BASE_URL
+
+    override val language: String = source.language?.takeIf { it.isNotBlank() } ?: "English"
 
     override suspend fun search(query: String): List<ShowResponse> = withContext(Dispatchers.IO) {
         try {
-            val response = api.searchAnime(query)
-            if (response.success && response.data != null) {
+            val response = api.searchAnime(query = query, source = sourceKey)
+            if (!response.success) {
+                emptyList()
+            } else {
                 response.data.map { anime ->
                     ShowResponse(
                         name = anime.titleRomaji,
                         link = anime.id,
-                        coverUrl = anime.posterUrl ?: defaultImage,
-                        total = null
+                        coverUrl = FileUrl.get(anime.posterUrl) ?: FileUrl(defaultImage)
                     )
                 }
-            } else {
-                emptyList()
             }
         } catch (e: Exception) {
             Logger.log("BackendAnimeParser search error: ${e.message}")
@@ -51,19 +70,19 @@ class ConcreteBackendAnimeParser(
     ): List<Episode> = withContext(Dispatchers.IO) {
         try {
             val response = api.getEpisodes(animeLink)
-            if (response.success && response.data != null) {
-                response.data.map { ep ->
+            if (!response.success) {
+                emptyList()
+            } else {
+                response.data.map { episode ->
+                    val streamUrl = episode.streamUrl?.takeIf { it.isNotBlank() }
                     Episode(
-                        number = ep.episodeNumber.toString(),
-                        link = ep.id,
-                        title = ep.title,
-                        thumbnail = ep.thumbnailUrl,
-                        description = null,
-                        isFiller = false
+                        number = episode.episodeNumber.toString(),
+                        link = episode.id,
+                        title = episode.title,
+                        thumbnail = FileUrl.get(episode.thumbnailUrl),
+                        extra = streamUrl?.let { mapOf(KEY_STREAM_URL to it) }
                     )
                 }
-            } else {
-                emptyList()
             }
         } catch (e: Exception) {
             Logger.log("BackendAnimeParser loadEpisodes error: ${e.message}")
@@ -71,28 +90,32 @@ class ConcreteBackendAnimeParser(
         }
     }
 
-    override suspend fun getLatestEpisode(
-        animeLink: String,
-        extra: Map<String, String>?,
-        sAnime: SAnime,
-        latest: Float
-    ): Episode? {
-        val episodes = loadEpisodes(animeLink, extra, sAnime)
-        return episodes.maxByOrNull { it.number.toFloatOrNull() ?: 0f }
-            ?.takeIf { latest < (it.number.toFloatOrNull() ?: 0.001f) }
-    }
-
     override suspend fun loadVideoServers(
         episodeLink: String,
         extra: Map<String, String>?,
         sEpisode: SEpisode
-    ): List<VideoServer> = withContext(Dispatchers.IO) {
-        // Menggunakan backend stream resolve / race result
-        listOf(VideoServer("Backend Stream", episodeLink))
+    ): List<VideoServer> {
+        // Endpoint episodes belum mengirim streamUrl; resolve stream masih P1.
+        val streamUrl = extra?.get(KEY_STREAM_URL)?.takeIf { it.isNotBlank() } ?: return emptyList()
+        return listOf(
+            VideoServer(
+                name = STREAM_NAME,
+                embed = FileUrl(streamUrl),
+                video = AniVideo(
+                    videoUrl = streamUrl,
+                    videoTitle = STREAM_NAME,
+                    initialized = true
+                )
+            )
+        )
     }
 
-    override suspend fun autoSearch(mediaObj: Media): ShowResponse? {
-        val results = search(mediaObj.mainName())
-        return results.firstOrNull()
+    override suspend fun getVideoExtractor(server: VideoServer): VideoExtractor =
+        VideoServerPassthrough(server)
+
+    companion object {
+        /** Key `Episode.extra` yang menyimpan URL stream dari backend. */
+        const val KEY_STREAM_URL = "backend_stream_url"
+        private const val STREAM_NAME = "AniLovers Backend"
     }
 }
