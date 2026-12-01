@@ -74,7 +74,9 @@ class BackendAnimeParser(
                 emptyList()
             } else {
                 response.data.map { episode ->
-                    val streamUrl = episode.streamUrl?.takeIf { it.isNotBlank() }
+                    // URL sudah di-resolve backend (episodes.stream_url); isinya langsung
+                    // dipakai loadVideoServers tanpa extractor tambahan.
+                    val streamUrl = episode.streamUrl?.trim()?.takeIf { it.isNotBlank() }
                     Episode(
                         number = episode.episodeNumber.toString(),
                         link = episode.id,
@@ -95,8 +97,9 @@ class BackendAnimeParser(
         extra: Map<String, String>?,
         sEpisode: SEpisode
     ): List<VideoServer> {
-        // Endpoint episodes belum mengirim streamUrl; resolve stream masih P1.
-        val streamUrl = extra?.get(KEY_STREAM_URL)?.takeIf { it.isNotBlank() } ?: return emptyList()
+        // streamUrl berasal dari field v1/anime/:id/episodes dan disimpan di Episode.extra.
+        val streamUrl = extra?.get(KEY_STREAM_URL)?.trim()?.takeIf { it.isNotBlank() }
+            ?: return emptyList()
         return listOf(
             VideoServer(
                 name = STREAM_NAME,
