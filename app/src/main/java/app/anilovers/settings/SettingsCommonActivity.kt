@@ -13,6 +13,8 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.lifecycleScope
 import app.anilovers.R
 import app.anilovers.connections.anilist.Anilist
+import app.anilovers.connections.anilovers.AniloversBackendClient
+import app.anilovers.parsers.AnimeSources
 import app.anilovers.databinding.DialogSetPasswordBinding
 import app.anilovers.databinding.DialogUserAgentBinding
 import app.anilovers.download.DownloadsManager
@@ -304,6 +306,39 @@ class SettingsCommonActivity : SettingsScreenActivity() {
         }
     }
 
+    internal fun showBackendUrlDialog(onSaved: () -> Unit = {}) {
+        val defaultUrl = AniloversBackendClient.defaultBaseUrl
+        val dialogView = DialogUserAgentBinding.inflate(layoutInflater)
+        val box = dialogView.userAgentTextBox
+        box.hint = getString(R.string.backend_url_hint)
+        box.setSingleLine()
+        box.setText(AniloversBackendClient.baseUrl)
+        dialogView.subtitle.visibility = View.VISIBLE
+        dialogView.subtitle.text = getString(R.string.backend_url_dialog_desc, defaultUrl)
+
+        fun applyUrl(entered: String) {
+            val normalized = AniloversBackendClient.normalizeBaseUrl(entered)
+            if (normalized.isEmpty() || normalized == defaultUrl) {
+                PrefManager.removeVal(PrefName.BackendBaseUrl)
+            } else {
+                PrefManager.setVal(PrefName.BackendBaseUrl, normalized)
+            }
+            toast(getString(R.string.backend_url_saved, AniloversBackendClient.baseUrl))
+            onSaved()
+            // Parser yang sudah ada memegang instance API lama, jadi daftar source dibuat ulang.
+            lifecycleScope.launch { AnimeSources.initFromBackend() }
+        }
+
+        customAlertDialog().apply {
+            setTitle(R.string.backend_url)
+            setCustomView(dialogView.root)
+            setPosButton(R.string.ok) { applyUrl(box.text?.toString().orEmpty()) }
+            setNeutralButton(R.string.reset) { applyUrl("") }
+            setNegButton(R.string.cancel)
+            show()
+        }
+    }
+
     internal fun showRebuildDownloadIndexDialog() {
         customAlertDialog().apply {
             setTitle(R.string.rebuild_download_index)
@@ -361,6 +396,11 @@ object CommonScreen : SettingsScreen("common", R.string.common, R.drawable.ic_li
                 R.drawable.ic_round_search_sources_24),
             switchRow(PrefName.RecentlyListOnly, R.string.recentlyListOnly, R.string.recentlyListOnly_desc,
                 R.drawable.ic_round_new_releases_24),
+            actionRow("backend_base_url", R.string.backend_url, R.string.backend_url_desc,
+                R.drawable.ic_round_dns_24,
+                current = { AniloversBackendClient.baseUrl },
+                keys = listOf(PrefName.BackendBaseUrl),
+                onClick = { host, _ -> common(host).showBackendUrlDialog { host.refresh() } }),
         )),
         Section(R.string.downloads, listOf(
             choiceRow(PrefName.DownloadManager, R.string.download_manager_select, R.drawable.ic_download_24,

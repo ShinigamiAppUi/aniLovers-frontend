@@ -65,6 +65,8 @@ enum class PrefName(val data: Pref) {
     AnilistFilteredTypes(Pref(Location.General, Set::class, setOf<String>())),
     UseAlarmManager(Pref(Location.General, Boolean::class, false)),
     IncludeAnimeList(Pref(Location.General, Boolean::class, true)),
+    // Override runtime base URL backend; kosong berarti pakai BuildConfig.BACKEND_BASE_URL.
+    BackendBaseUrl(Pref(Location.General, String::class, "")),
     IncludeMangaList(Pref(Location.General, Boolean::class, true)),
     AdultOnly(Pref(Location.General, Boolean::class, false)),
     CommentsEnabled(Pref(Location.General, Int::class, 0)),

@@ -1,6 +1,8 @@
 package app.anilovers.connections.anilovers
 
 import app.anilovers.BuildConfig
+import app.anilovers.settings.saving.PrefManager
+import app.anilovers.settings.saving.PrefName
 import com.google.gson.annotations.SerializedName
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -70,22 +72,54 @@ interface AniloversBackendApi {
 
 object AniloversBackendClient {
     /**
-     * Base URL backend, diisi dari `BuildConfig.BACKEND_BASE_URL`.
+     * Base URL bawaan dari build, diisi `BuildConfig.BACKEND_BASE_URL`.
      *
-     * Default production/local ada di `app/build.gradle.kts`; nilainya bisa diubah
-     * lewat `aniloversBackendBaseUrl` di `gradle.properties`, flag
-     * `-PaniloversBackendBaseUrl=...`, atau env `ANILOVERS_BACKEND_BASE_URL` tanpa
-     * menyentuh kode. Retrofit mewajibkan URL berakhir dengan '/', jadi dirapikan di sini.
+     * Nilai build-nya diatur lewat `aniloversBackendBaseUrl` di `gradle.properties`, flag
+     * `-PaniloversBackendBaseUrl=...`, atau env `ANILOVERS_BACKEND_BASE_URL`.
      */
-    val baseUrl: String = BuildConfig.BACKEND_BASE_URL.trim().let { url ->
-        if (url.endsWith("/")) url else "$url/"
-    }
+    val defaultBaseUrl: String = normalizeBaseUrl(BuildConfig.BACKEND_BASE_URL)
 
-    val api: AniloversBackendApi by lazy {
+    /**
+     * Base URL yang sedang dipakai.
+     *
+     * Bila pengguna mengisi Settings → Backend URL, nilai itu yang dipakai; kalau kosong
+     * (atau hanya spasi) kembali ke [defaultBaseUrl]. Jadi server bisa diganti saat runtime
+     * tanpa rebuild APK.
+     */
+    val baseUrl: String
+        get() = PrefManager.getVal<String>(PrefName.BackendBaseUrl)
+            .trim()
+            .ifBlank { defaultBaseUrl }
+            .let(::normalizeBaseUrl)
+
+    private var cachedApi: Pair<String, AniloversBackendApi>? = null
+
+    /**
+     * Retrofit di-cache per base URL; kalau URL berubah (mis. baru disimpan dari Settings),
+     * instance baru dibuat sehingga permintaan berikutnya memakai server yang baru.
+     */
+    val api: AniloversBackendApi
+        get() = synchronized(this) {
+            val url = baseUrl
+            cachedApi?.takeIf { it.first == url }?.second
+                ?: buildApi(url).also { cachedApi = url to it }
+        }
+
+    private fun buildApi(url: String): AniloversBackendApi =
         Retrofit.Builder()
-            .baseUrl(baseUrl)
+            .baseUrl(url)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(AniloversBackendApi::class.java)
+
+    /**
+     * Merapikan URL yang diketik pengguna: spasi dibuang, skema `http://` ditambahkan bila
+     * belum ada, dan Retrofit mewajibkan URL berakhir dengan '/'.
+     */
+    fun normalizeBaseUrl(url: String): String {
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) return ""
+        val withScheme = if (trimmed.contains("://")) trimmed else "http://$trimmed"
+        return if (withScheme.endsWith("/")) withScheme else "$withScheme/"
     }
 }
