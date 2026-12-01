@@ -39,7 +39,7 @@ class BackendAnimeParser(
 
     // hostUrl tidak boleh kosong: BaseParser.checkIfVariablesAreEmpty() memakainya.
     override val hostUrl: String =
-        source.baseUrl?.takeIf { it.isNotBlank() } ?: AniloversBackendClient.BASE_URL
+        source.baseUrl?.takeIf { it.isNotBlank() } ?: AniloversBackendClient.baseUrl
 
     override val language: String = source.language?.takeIf { it.isNotBlank() } ?: "English"
 

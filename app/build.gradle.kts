@@ -42,6 +42,13 @@ fun computeGitCommitHash(): String {
 
 val gitCommitHash = computeGitCommitHash()
 
+// Base URL backend AniLovers. Diambil dari gradle.properties / -P / env supaya
+// build bisa diarahkan ke VPS atau host lain tanpa mengubah kode.
+val backendBaseUrl: String = (findProperty("aniloversBackendBaseUrl") as String?)
+    ?.trim()?.takeIf { it.isNotEmpty() }
+    ?: System.getenv("ANILOVERS_BACKEND_BASE_URL")?.trim()?.takeIf { it.isNotEmpty() }
+    ?: "http://127.0.0.1:8080/"
+
 android {
     namespace = "app.anilovers"
     compileSdk = 37
@@ -60,6 +67,8 @@ android {
             .toInt()
 
         signingConfig = signingConfigs.getByName("debug")
+
+        buildConfigField("String", "BACKEND_BASE_URL", "\"$backendBaseUrl\"")
     }
 
     splits {

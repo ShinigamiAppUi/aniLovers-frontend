@@ -1,5 +1,6 @@
 package app.anilovers.connections.anilovers
 
+import app.anilovers.BuildConfig
 import com.google.gson.annotations.SerializedName
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -68,11 +69,21 @@ interface AniloversBackendApi {
 }
 
 object AniloversBackendClient {
-    const val BASE_URL = "http://127.0.0.1:8080/" // Nanti disesuaikan dengan VPS / domain backend
+    /**
+     * Base URL backend, diisi dari `BuildConfig.BACKEND_BASE_URL`.
+     *
+     * Default production/local ada di `app/build.gradle.kts`; nilainya bisa diubah
+     * lewat `aniloversBackendBaseUrl` di `gradle.properties`, flag
+     * `-PaniloversBackendBaseUrl=...`, atau env `ANILOVERS_BACKEND_BASE_URL` tanpa
+     * menyentuh kode. Retrofit mewajibkan URL berakhir dengan '/', jadi dirapikan di sini.
+     */
+    val baseUrl: String = BuildConfig.BACKEND_BASE_URL.trim().let { url ->
+        if (url.endsWith("/")) url else "$url/"
+    }
 
     val api: AniloversBackendApi by lazy {
         Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            .baseUrl(baseUrl)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(AniloversBackendApi::class.java)
