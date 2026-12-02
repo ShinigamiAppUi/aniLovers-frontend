@@ -1,4 +1,4 @@
-package ani.dantotsu.shizuku;
+package app.anilovers.shizuku;
 
 import android.content.IntentSender;
 import android.content.res.AssetFileDescriptor;
