@@ -20,6 +20,7 @@ import app.anilovers.currContext
 import app.anilovers.media.anime.Episode
 import app.anilovers.media.anime.SelectorDialogFragment
 import app.anilovers.media.anime.getEpisode
+import app.anilovers.media.anime.getEpisodeKey
 import app.anilovers.media.manga.MangaChapter
 import app.anilovers.media.mangaupdates.MangaAnimeUtil
 import app.anilovers.others.AniSkip
@@ -1047,7 +1048,10 @@ class MediaDetailsViewModel : ViewModel() {
                     withContext(Dispatchers.Main) {
                         MpvPlayerActivity.media = media
                         MpvPlayerActivity.initialized = true
-                        context.startActivity(Intent(context, MpvPlayerActivity::class.java))
+                        context.startActivity(
+                            Intent(context, MpvPlayerActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
                     }
                 } catch (e: Exception) {
                     Logger.log(e)
