@@ -1,5 +1,6 @@
 package app.anilovers.media
 
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -30,6 +31,8 @@ import app.anilovers.others.Jikan
 import app.anilovers.others.Kitsu
 import app.anilovers.others.TmdbService
 import app.anilovers.media.novel.NovelStorage
+import app.anilovers.download.video.Helper
+import app.anilovers.media.anime.MpvPlayerActivity
 import app.anilovers.parsers.AnimeSources
 import app.anilovers.parsers.Book
 import app.anilovers.parsers.MangaImage
@@ -56,6 +59,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -983,6 +987,11 @@ class MediaDetailsViewModel : ViewModel() {
                     }
                 }
                 media.selected = this.loadSelected(media)
+                if (launch == true && isDownload == false) {
+                    // Fase 1: tap episode langsung buka player, server dipilih otomatis
+                    launchBestEpisodeStream(media, episodes.first())
+                    return@post
+                }
                 val selector =
                     SelectorDialogFragment.newInstance(
                         media.selected!!.server,
@@ -1000,6 +1009,59 @@ class MediaDetailsViewModel : ViewModel() {
                 }
             }
         }
+    }
+
+    /**
+     * Fase 1: tap episode langsung membuka player (mode potret) dengan server terbaik.
+     * Kualitas/server tetap bisa diganti dari dalam player.
+     */
+    private fun launchBestEpisodeStream(media: Media, epKey: String) {
+        val context = currContext() ?: return
+        val ep = media.anime?.episodes?.getEpisode(epKey) ?: return
+        val selectedKey = media.anime?.episodes?.getEpisodeKey(epKey) ?: epKey
+        media.anime?.selectedEpisode = selectedKey
+        Handler(Looper.getMainLooper()).post {
+            MainScope().launch(Dispatchers.IO) {
+                try {
+                    val sourceIndex = media.selected?.sourceIndex ?: 0
+                    val extractor = resolveBestExtractor(ep, sourceIndex)
+                    val bestVideo = extractor?.let { best ->
+                        val sourceName = watchSources?.get(sourceIndex)?.name
+                        Helper.findBestVideoForDownload(
+                            best.videos,
+                            PrefManager.getPreferredDownloadResolutions(sourceName)
+                        ) ?: best.videos.firstOrNull()
+                    }
+                    if (extractor == null || bestVideo == null) {
+                        withContext(Dispatchers.Main) {
+                            snackString(context.getString(R.string.stream_selection_empty))
+                        }
+                        return@launch
+                    }
+                    ep.selectedExtractor = extractor.server.name
+                    ep.selectedVideo = extractor.videos.indexOf(bestVideo).coerceAtLeast(0)
+                    media.anime?.episodes?.get(selectedKey)?.let { stored ->
+                        stored.selectedExtractor = ep.selectedExtractor
+                        stored.selectedVideo = ep.selectedVideo
+                    }
+                    withContext(Dispatchers.Main) {
+                        MpvPlayerActivity.media = media
+                        MpvPlayerActivity.initialized = true
+                        context.startActivity(Intent(context, MpvPlayerActivity::class.java))
+                    }
+                } catch (e: Exception) {
+                    Logger.log(e)
+                }
+            }
+        }
+    }
+
+    private suspend fun resolveBestExtractor(ep: Episode, sourceIndex: Int): VideoExtractor? {
+        if (!ep.allStreams || ep.extractors.isNullOrEmpty()) {
+            loadEpisodeVideos(ep, sourceIndex, post = false)
+        }
+        return ep.extractors?.firstOrNull { it.isPreferred && it.videos.isNotEmpty() }
+            ?: ep.extractors?.firstOrNull { it.videos.isNotEmpty() }
     }
 
     //Manga
