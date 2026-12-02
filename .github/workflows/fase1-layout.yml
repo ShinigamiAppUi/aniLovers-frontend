@@ -1,0 +1,33 @@
+name: fase1-layout
+
+on:
+  push:
+    branches:
+      - fase1/player-potret
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  wire:
+    if: ${{ !contains(github.event.head_commit.message || '', '[fase1-layout]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fase1/player-potret
+
+      - name: Video 16:9 di potret
+        run: python3 .github/scripts/fase1_layout.py
+
+      - name: Commit hasil
+        run: |
+          if git diff --quiet; then
+            echo "tidak ada perubahan"
+            exit 0
+          fi
+          git config user.name "fase1-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -am "feat(player): video 16:9 + komentar mengisi sisa layar [fase1-layout]"
+          git push origin HEAD:fase1/player-potret
