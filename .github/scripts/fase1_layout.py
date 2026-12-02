@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Fase 1 lanjutan: video 16:9 di potret + perbaikan workflow build.
+"""Fase 1 lanjutan: video 16:9 di potret dengan komentar mengisi sisa layar.
 
-- MpvPlayerActivity: video dipatok 16:9 saat komentar tampil (potret), penuh di lanskap.
-- beta.yml: izin actions: read (artifact download), JDK 21 sesuai jvmToolchain(21),
-  log Gradle ditee dan error kompilasi diringkas jadi annotation.
+Hanya menyentuh file Kotlin; perubahan workflow (beta.yml) di-commit terpisah lewat
+API karena GITHUB_TOKEN di runner tidak diizinkan mengubah file workflow.
 """
 import pathlib
 import sys
 
 ACTIVITY = "app/src/main/java/app/anilovers/media/anime/MpvPlayerActivity.kt"
-BETA = ".github/workflows/beta.yml"
 
 OLD_VISIBILITY = '''    private fun updateCommentsPanelVisibility() {
         val panel = commentsPanel ?: return
@@ -45,92 +43,27 @@ NEW_VISIBILITY = '''    private fun updateCommentsPanelVisibility() {
     }
 '''
 
-OLD_GRADLE = '''      run: |
-        if [ "$GITHUB_REPO_VAL" == "rebelonion/Dantotsu" ]; then
-          ./gradlew assembleGoogleAlpha \\
-            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/key.keystore" \\
-            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD_VAL" \\
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS_VAL" \\
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD_VAL"
-        else
-          ./gradlew assembleGoogleAlpha
-        fi
-'''
+p = pathlib.Path(ACTIVITY)
+if not p.exists():
+    sys.exit(f"missing file: {ACTIVITY}")
 
-NEW_GRADLE = '''      run: |
-        set -o pipefail
-        if [ "$GITHUB_REPO_VAL" == "rebelonion/Dantotsu" ]; then
-          ./gradlew assembleGoogleAlpha \\
-            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/key.keystore" \\
-            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD_VAL" \\
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS_VAL" \\
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD_VAL" \\
-            2>&1 | tee gradle-build.log
-        else
-          ./gradlew assembleGoogleAlpha 2>&1 | tee gradle-build.log
-        fi
-'''
+text = p.read_text(encoding="utf-8")
+if "applyPlayerLayout" in text:
+    print("sudah diterapkan, dilewati")
+    sys.exit(0)
 
-ERROR_STEP = '''    - name: Ringkas error kompilasi
-      if: failure() && env.SKIP_BUILD != 'true'
-      shell: bash
-      run: |
-        [ -f gradle-build.log ] || exit 0
-        grep -nE '^e: |^FAILURE:|What went wrong|^Caused by' gradle-build.log | head -80
-        grep -E '^e: ' gradle-build.log | head -10 | while IFS= read -r line; do
-          echo "::error title=Kotlin::${line}"
-        done
+for old, new, expected in [
+    (
+        "import android.widget.TextView\n",
+        "import android.widget.LinearLayout\nimport android.widget.TextView\n",
+        1,
+    ),
+    (OLD_VISIBILITY, NEW_VISIBILITY, 1),
+]:
+    found = text.count(old)
+    if found != expected:
+        sys.exit(f"konteks tidak cocok ({found} != {expected}) untuk {old[:70]!r}")
+    text = text.replace(old, new)
 
-'''
-
-
-def patch(path: str, marker: str, edits):
-    p = pathlib.Path(path)
-    if not p.exists():
-        sys.exit(f"missing file: {path}")
-    text = p.read_text(encoding="utf-8")
-    if marker in text:
-        print(f"{path}: sudah diterapkan, dilewati")
-        return
-    for old, new, expected in edits:
-        found = text.count(old)
-        if found != expected:
-            sys.exit(f"{path}: konteks tidak cocok ({found} != {expected}) untuk {old[:70]!r}")
-        text = text.replace(old, new)
-    p.write_text(text, encoding="utf-8")
-    print(f"{path}: {len(edits)} perubahan diterapkan")
-
-
-patch(
-    ACTIVITY,
-    "applyPlayerLayout",
-    [
-        (
-            "import android.widget.TextView\n",
-            "import android.widget.LinearLayout\nimport android.widget.TextView\n",
-            1,
-        ),
-        (OLD_VISIBILITY, NEW_VISIBILITY, 1),
-    ],
-)
-
-patch(
-    BETA,
-    "actions: read",
-    [
-        (
-            "    permissions:\n      contents: write\n    env:\n",
-            "    permissions:\n      contents: write\n      actions: read\n    env:\n",
-            1,
-        ),
-        ("        java-version: 25\n", "        java-version: 21\n", 1),
-        (
-            "    - name: Build with Gradle\n      if: ${{ env.SKIP_BUILD != 'true' }}\n      env:\n",
-            "    - name: Build with Gradle\n      if: ${{ env.SKIP_BUILD != 'true' }}\n"
-            "      shell: bash\n      env:\n",
-            1,
-        ),
-        (OLD_GRADLE, NEW_GRADLE, 1),
-        ("    - name: Generate APK checksum\n", ERROR_STEP + "    - name: Generate APK checksum\n", 1),
-    ],
-)
+p.write_text(text, encoding="utf-8")
+print("MpvPlayerActivity: video 16:9 diterapkan")
