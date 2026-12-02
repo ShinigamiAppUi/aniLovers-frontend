@@ -139,9 +139,13 @@ jobs:
       shell: bash
       run: |
         [ -f gradle-build.log ] || exit 0
-        grep -nE '^e: |^FAILURE:|What went wrong|^Caused by' gradle-build.log | head -80
-        grep -E '^e: ' gradle-build.log | head -10 | while IFS= read -r line; do
-          echo "::error title=Kotlin::${line}"
+        echo "--- 40 baris terakhir log Gradle ---"
+        tail -n 40 gradle-build.log || true
+        echo "--- baris error Kotlin ---"
+        grep -E '^e: ' gradle-build.log | head -20 || true
+        { grep -E '^e: ' gradle-build.log | head -5 || true; tail -n 5 gradle-build.log || true; } | while IFS= read -r line; do
+          line="${line//$'\r'/''}"
+          echo "::error title=Gradle::${line}"
         done
 
     - name: Generate APK checksum
