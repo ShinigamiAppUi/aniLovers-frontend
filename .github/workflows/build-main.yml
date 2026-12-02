@@ -21,4 +21,58 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: $MALFORMED
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build fdroid debug
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI: true
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      # build.gradle.kts memakai jvmToolchain(21); JDK 21 dipasang langsung supaya
+      # Gradle tidak perlu mengunduh toolchain di tengah build.
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      # Mengompilasi sources main + fdroid, resource, manifest, lalu memaket APK.
+      - name: Assemble fdroid debug
+        run: ./gradlew :app:assembleFdroidDebug --no-daemon --stacktrace
+
+      - name: Upload fdroid debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-fdroid-debug
+          path: app/build/outputs/apk/fdroid/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload build reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports
+          path: |
+            app/build/reports/**
+            app/build/outputs/logs/**
+          if-no-files-found: ignore
+          retention-days: 7
