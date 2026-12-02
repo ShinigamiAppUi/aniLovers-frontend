@@ -48,8 +48,14 @@ data class ApiResponse<T>(
 )
 
 interface AniloversBackendApi {
+    /**
+     * Daftar source anime aktif. Backend membalas dengan envelope standar
+     * (`{success, data}`), jadi tipenya `ApiResponse<List<SourceResponse>>` —
+     * memakai `List<SourceResponse>` langsung membuat Gson gagal mem-parse
+     * dan daftar source jadi kosong.
+     */
     @GET("v1/public/sources/anime")
-    suspend fun getAnimeSources(): List<SourceResponse>
+    suspend fun getAnimeSources(): ApiResponse<List<SourceResponse>>
 
     /**
      * Pencarian katalog backend. Endpoint-nya `v1/search` (bukan `v1/anime`).
@@ -64,9 +70,18 @@ interface AniloversBackendApi {
         @Query("limit") limit: Int = 50
     ): ApiResponse<List<AnimeSearchResponse>>
 
+    /**
+     * Episode satu anime. Bila [resolveEpisodeId] diisi, backend me-resolve URL
+     * putar episode itu lewat jalur playback anonim dan mengisinya di
+     * `episodes[].streamUrl`; tanpa parameter ini `streamUrl` hanya berisi nilai
+     * lama dari database (migrasi 000022 membekukannya), sehingga player tidak
+     * mendapat sumber yang bisa diputar.
+     */
     @GET("v1/anime/{id}/episodes")
     suspend fun getEpisodes(
-        @Path("id") animeId: String
+        @Path("id") animeId: String,
+        @Query("resolve") resolveEpisodeId: String? = null,
+        @Query("quality") quality: String? = null
     ): ApiResponse<List<EpisodeResponse>>
 }
 
