@@ -123,7 +123,7 @@ patch(
             "    permissions:\n      contents: write\n      actions: read\n    env:\n",
             1,
         ),
-        ("          java-version: 25\n", "          java-version: 21\n", 1),
+        ("        java-version: 25\n", "        java-version: 21\n", 1),
         (
             "    - name: Build with Gradle\n      if: ${{ env.SKIP_BUILD != 'true' }}\n      env:\n",
             "    - name: Build with Gradle\n      if: ${{ env.SKIP_BUILD != 'true' }}\n"
