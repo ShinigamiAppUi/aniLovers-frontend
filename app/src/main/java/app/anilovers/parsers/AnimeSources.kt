@@ -26,7 +26,8 @@ object AnimeSources : WatchSources() {
         client: AniloversBackendApi = AniloversBackendClient.api
     ) {
         val backendSources = try {
-            client.getAnimeSources()
+            // Envelope `{success, data}`: yang dipakai adalah daftar di `data`.
+            client.getAnimeSources().data
         } catch (e: Exception) {
             Logger.log("Gagal init AnimeSources dari backend: ${e.message}")
             emptyList()
