@@ -82,7 +82,12 @@ class BackendAnimeParser(
                         link = episode.id,
                         title = episode.title,
                         thumbnail = FileUrl.get(episode.thumbnailUrl),
-                        extra = streamUrl?.let { mapOf(KEY_STREAM_URL to it) }
+                        // animeLink disimpan supaya loadVideoServers bisa minta
+                        // resolve per episode tanpa memuat ulang seluruh daftar.
+                        extra = buildMap {
+                            streamUrl?.let { put(KEY_STREAM_URL, it) }
+                            put(KEY_ANIME_ID, animeLink)
+                        }
                     )
                 }
             }
@@ -98,7 +103,10 @@ class BackendAnimeParser(
         sEpisode: SEpisode
     ): List<VideoServer> {
         // streamUrl berasal dari field v1/anime/:id/episodes dan disimpan di Episode.extra.
+        // Kalau belum ada (episodes.stream_url dibekukan sejak migrasi 000022), minta
+        // backend me-resolve episode ini lewat jalur playback anonim.
         val streamUrl = extra?.get(KEY_STREAM_URL)?.trim()?.takeIf { it.isNotBlank() }
+            ?: resolveStreamUrl(extra?.get(KEY_ANIME_ID), episodeLink)
             ?: return emptyList()
         return listOf(
             VideoServer(
@@ -113,12 +121,35 @@ class BackendAnimeParser(
         )
     }
 
+    /**
+     * Meminta backend me-resolve URL putar satu episode
+     * (`GET v1/anime/:id/episodes?resolve=<episodeId>`). Backend mengembalikan
+     * `streamError` bila tidak ada sumber yang bisa dipakai, sehingga hasilnya
+     * null dan daftar server tetap kosong — sama seperti perilaku sebelumnya.
+     */
+    private suspend fun resolveStreamUrl(animeId: String?, episodeId: String): String? {
+        if (animeId.isNullOrBlank()) return null
+        return try {
+            val response = api.getEpisodes(animeId, resolveEpisodeId = episodeId)
+            if (!response.success) return null
+            response.data
+                .firstOrNull { it.id == episodeId }
+                ?.streamUrl?.trim()?.takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            Logger.log("BackendAnimeParser resolve error: ${e.message}")
+            null
+        }
+    }
+
     override suspend fun getVideoExtractor(server: VideoServer): VideoExtractor =
         VideoServerPassthrough(server)
 
     companion object {
         /** Key `Episode.extra` yang menyimpan URL stream dari backend. */
         const val KEY_STREAM_URL = "backend_stream_url"
+
+        /** Key `Episode.extra` yang menyimpan UUID anime untuk resolve per episode. */
+        const val KEY_ANIME_ID = "backend_anime_id"
         private const val STREAM_NAME = "AniLovers Backend"
     }
 }
