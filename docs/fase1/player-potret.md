@@ -9,8 +9,9 @@ Tap episode membuka player potret; kualitas dan komentar ada di dalam player, ta
 | `media/anime/StreamSelectorBottomSheet.kt` | sheet "Kualitas" dengan baris kualitas + deskripsi singkat, tanda centang untuk yang aktif, dan baris "Ganti server anime…" |
 | `media/anime/PlayerCommentsView.kt` | panel komentar di bawah player memakai `CommentsAPI` |
 | `res/layout/activity_mpv_player.xml` | video + `player_comments_container`, overlay cast tetap di atas |
+| `app/google-services.json` | client `app.anilovers`, `app.anilovers.beta`, `com.anilovers.app` supaya flavor google bisa dibangun |
 
 ## Catatan
 
 - Dua file besar tidak bisa diunggah utuh lewat API, jadi wiring-nya diterapkan lewat workflow runner sementara (exact-match ber-assert). Workflow tersebut sudah dihapus lagi dari branch.
-- `beta.yml`: langkah artifact download diberi izin `actions: read`, build memakai JDK 21 (sesuai `jvmToolchain(21)`), dan error kompilasi diringkas jadi annotation.
+- `beta.yml`: langkah artifact download diberi izin `actions: read`, build memakai JDK 21 (sesuai `jvmToolchain(21)`), dan langkah "Ringkas error kompilasi" menampilkan ekor log Gradle sebagai annotation.
