@@ -31,6 +31,7 @@ import android.view.WindowManager
 import android.widget.AdapterView
 import android.widget.ImageButton
 import android.widget.Spinner
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -1681,10 +1682,28 @@ class MpvPlayerActivity : AppCompatActivity() {
     }
 
     private fun updateCommentsPanelVisibility() {
-        val panel = commentsPanel ?: return
+        val panel = commentsPanel
         val portrait = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
-        binding.playerCommentsContainer.isVisible = portrait && !isInPipMode()
-        if (portrait) panel.loadComments()
+        val showComments = panel != null && portrait && !isInPipMode()
+        binding.playerCommentsContainer.isVisible = showComments
+        applyPlayerLayout(showComments)
+        if (showComments) panel?.loadComments()
+    }
+
+    /**
+     * Fase 1: di potret video dipatok 16:9 di atas dan komentar mengisi sisa layar
+     * (mengikuti layar stream Wibuku). Di lanskap atau PiP video kembali penuh.
+     */
+    private fun applyPlayerLayout(showComments: Boolean) {
+        val lp = binding.playerView.layoutParams as LinearLayout.LayoutParams
+        if (showComments) {
+            lp.height = (resources.displayMetrics.widthPixels * 9f / 16f).toInt()
+            lp.weight = 0f
+        } else {
+            lp.height = 0
+            lp.weight = 1f
+        }
+        binding.playerView.layoutParams = lp
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
