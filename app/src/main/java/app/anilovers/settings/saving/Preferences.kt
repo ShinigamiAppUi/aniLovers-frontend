@@ -74,6 +74,11 @@ enum class PrefName(val data: Pref) {
     BackendGoogleClientId(Pref(Location.General, String::class, "")),
     // Username dari respons login backend, untuk status di Settings → Accounts.
     BackendUsername(Pref(Location.General, String::class, "")),
+    // Masa berlaku token sesi backend (epoch millis) dari `expiresIn` respons login;
+    // 0 berarti tidak diketahui, sehingga token baru mati saat backend membalas 401.
+    BackendSessionExpiresAt(Pref(Location.General, Long::class, 0L)),
+    // Penanda sesi berakhir (401/kedaluwarsa) yang belum diberitahukan ke pengguna.
+    BackendSessionExpiredNotice(Pref(Location.General, Boolean::class, false)),
     IncludeMangaList(Pref(Location.General, Boolean::class, true)),
     AdultOnly(Pref(Location.General, Boolean::class, false)),
     CommentsEnabled(Pref(Location.General, Int::class, 0)),

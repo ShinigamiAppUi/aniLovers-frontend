@@ -219,7 +219,15 @@ object AniloversBackendClient {
                 } else {
                     chain.request()
                 }
-                chain.proceed(request)
+                val response = chain.proceed(request)
+                // 401 dari endpoint guarded berarti token sudah mati: bersihkan sesi
+                // sekarang supaya UI tidak terus menampilkan status login. Endpoint
+                // /v1/auth/* dikecualikan karena 401 di sana adalah kegagalan login
+                // atau logout itu sendiri, bukan sesi yang kedaluwarsa.
+                if (response.code == 401 && !request.url.encodedPath.contains("/v1/auth/")) {
+                    AniloversSession.onUnauthorized()
+                }
+                response
             }
             .build()
         return Retrofit.Builder()

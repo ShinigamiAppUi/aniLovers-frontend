@@ -1092,6 +1092,7 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="backend_google_client_id_saved">Google Client ID: %1$s</string>
     <string name="backend_google_client_id_empty">Belum diset</string>
     <string name="backend_google_client_id_cleared">Google Client ID dikosongkan: login anilovers tidak tersedia sampai diisi</string>
+    <string name="backend_session_expired">Sesi anilovers berakhir. Silakan login lagi.</string>
     <string name="force_legacy_installer_desc">Use the legacy installer to install extensions (For older android phones)</string>
     <string name="skip_loading_extension_icons_desc">Don\'t load icons of extensions on the extension page</string>
     <string name="NSFWExtention_desc">Enable 18+ extensions from search (May remove some useful extensions)</string>

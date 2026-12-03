@@ -53,10 +53,13 @@ object AniloversAuth {
             val data = resp.data
             val token = data.resolvedToken
             if (token.isNullOrBlank()) false else {
-                PrefManager.setVal(PrefName.BackendSessionToken, token)
-                PrefManager.setVal(
-                    PrefName.BackendUsername,
-                    data.username?.trim().orEmpty().ifBlank { data.displayName?.trim().orEmpty() }
+                // Masa berlaku ikut disimpan supaya sesi mati bisa dideteksi lokal,
+                // tidak hanya menunggu 401 dari backend.
+                AniloversSession.save(
+                    token = token,
+                    username = data.username?.trim().orEmpty()
+                        .ifBlank { data.displayName?.trim().orEmpty() },
+                    expiresInSeconds = data.expiresIn
                 )
                 true
             }
@@ -65,8 +68,11 @@ object AniloversAuth {
         }
     }
 
-    fun isLoggedIn(): Boolean =
-        PrefManager.getVal<String>(PrefName.BackendSessionToken).isNotBlank()
+    /**
+     * Login hanya dianggap aktif bila token ada dan belum lewat masa berlakunya;
+     * token yang sudah mati dibersihkan di sini (lihat [AniloversSession.validate]).
+     */
+    fun isLoggedIn(): Boolean = AniloversSession.validate()
 
     /** Username tersimpan dari respons login, kosong bila belum login. */
     fun username(): String =
@@ -88,8 +94,7 @@ object AniloversAuth {
                 // Best-effort: sesi lokal tetap harus berakhir.
             }
         }
-        PrefManager.setVal(PrefName.BackendSessionToken, "")
-        PrefManager.setVal(PrefName.BackendUsername, "")
+        AniloversSession.logoutLocally()
         getClient(context)?.signOut()
     }
 }

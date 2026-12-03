@@ -14,6 +14,7 @@ import app.anilovers.R
 import app.anilovers.getThemeColor
 import app.anilovers.connections.anilist.Anilist
 import app.anilovers.connections.anilovers.AniloversAuth
+import app.anilovers.connections.anilovers.AniloversSession
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.common.api.ApiException
 import app.anilovers.connections.comick.Comick
@@ -91,6 +92,11 @@ class SettingsAccountActivity : SettingsScreenActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Token bisa kedaluwarsa saat aplikasi di background: cek dulu supaya baris
+        // login tidak menampilkan Logout untuk sesi yang sudah mati, lalu tampilkan
+        // pemberitahuan tertunda (sekali saja) bila ada.
+        AniloversSession.validate()
+        AniloversSession.notifyExpiredOnce()
         reloadAccountsCard?.invoke()
     }
 
