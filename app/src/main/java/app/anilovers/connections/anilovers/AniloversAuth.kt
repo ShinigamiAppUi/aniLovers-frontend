@@ -41,7 +41,8 @@ object AniloversAuth {
             val resp = AniloversBackendClient.api.loginWithGoogle(
                 AniloversGoogleLoginRequest(idToken = idToken)
             )
-            val token = resp.resolvedToken
+            // Backend membalas envelope `{success, data}`, token ada di `data`.
+            val token = resp.data.resolvedToken
             if (token.isNullOrBlank()) false else {
                 PrefManager.setVal(PrefName.BackendSessionToken, token)
                 true

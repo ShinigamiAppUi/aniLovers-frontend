@@ -53,11 +53,13 @@ data class ApiResponse<T>(
 
 /**
  * Status entitlement pengguna (premium). Field yang relevan untuk gate: [noAds]
- * dan [isVIPActive]. Endpoint guarded: butuh token sesi backend.
+ * dan [isVipActive]. Nama field mengikuti backend apa adanya (`isVipActive`, bukan
+ * `isVIPActive`) karena Gson mencocokkan nama secara case-sensitive.
+ * Endpoint guarded: butuh token sesi backend.
  */
 data class UserEntitlements(
     @SerializedName("noAds") val noAds: Boolean? = null,
-    @SerializedName("isVIPActive") val isVIPActive: Boolean? = null,
+    @SerializedName("isVipActive") val isVipActive: Boolean? = null,
     @SerializedName("vipStatus") val vipStatus: Int? = null
 )
 
@@ -129,11 +131,15 @@ interface AniloversBackendApi {
     /**
      * Entitlement pengguna yang sedang login (premium / no ads). Guarded: kirim
      * `Authorization: Bearer <token>` dari [authorization].
+     *
+     * Handler backend membalas lewat envelope standar (`{success, data}`), jadi
+     * hasilnya dibungkus [ApiResponse] — memakai [UserEntitlements] langsung membuat
+     * `noAds`/`isVipActive` selalu null dan bypass gate tidak pernah aktif.
      */
     @GET("v1/me/entitlements")
     suspend fun getMyEntitlements(
         @Header("Authorization") authorization: String? = null
-    ): UserEntitlements
+    ): ApiResponse<UserEntitlements>
 
     /**
      * Konfigurasi gate (durasi house ad) dari backend. Best-effort: endpoint bisa
@@ -142,11 +148,15 @@ interface AniloversBackendApi {
     @GET("v1/public/config")
     suspend fun getGateConfig(): GateConfigResponse
 
-    /** Login Google: tukar Google ID token dengan session token anilovers. */
+    /**
+     * Login Google: tukar Google ID token dengan session token anilovers.
+     * Response backend juga memakai envelope (`{success, data}`), jadi token ada di
+     * `data.sessionToken`.
+     */
     @POST("v1/auth/google")
     suspend fun loginWithGoogle(
         @Body request: AniloversGoogleLoginRequest
-    ): AniloversLoginResponse
+    ): ApiResponse<AniloversLoginResponse>
 }
 
 object AniloversBackendClient {

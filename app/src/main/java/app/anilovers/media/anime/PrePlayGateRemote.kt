@@ -26,8 +26,8 @@ object PrePlayGateRemote {
         // 1. Status premium via entitlements backend.
         if (authHeader != null) {
             runCatching {
-                val ent = AniloversBackendClient.api.getMyEntitlements(authHeader)
-                isPremium = ent.noAds == true || ent.isVIPActive == true
+                val ent = AniloversBackendClient.api.getMyEntitlements(authHeader).data
+                isPremium = ent.noAds == true || ent.isVipActive == true
             }
             // gagal -> tetap non-premium
         } else {
