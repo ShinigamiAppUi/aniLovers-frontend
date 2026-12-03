@@ -6,8 +6,10 @@ import app.anilovers.settings.saving.PrefName
 import com.google.gson.annotations.SerializedName
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -67,6 +69,25 @@ data class GateConfigResponse(
     @SerializedName("house_ad_skip_after_seconds") val skipAfterSeconds: Int? = null
 )
 
+/** Request body untuk login Google backend. */
+data class AniloversGoogleLoginRequest(
+    @SerializedName("idToken") val idToken: String,
+    @SerializedName("deviceName") val deviceName: String? = null,
+    @SerializedName("deviceId") val deviceId: String? = null
+)
+
+/** Response login Google backend. */
+data class AniloversLoginResponse(
+    @SerializedName("sessionToken") val sessionToken: String? = null,
+    @SerializedName("token") val token: String? = null,
+    @SerializedName("userId") val userId: String? = null,
+    @SerializedName("username") val username: String? = null,
+    @SerializedName("expiresIn") val expiresIn: Long? = null
+) {
+    val resolvedToken: String?
+        get() = sessionToken ?: token
+}
+
 interface AniloversBackendApi {
     /**
      * Daftar source anime aktif. Backend membalas dengan envelope standar
@@ -119,6 +140,12 @@ interface AniloversBackendApi {
      */
     @GET("v1/public/config")
     suspend fun getGateConfig(): GateConfigResponse
+
+    /** Login Google: tukar Google ID token dengan session token anilovers. */
+    @POST("v1/auth/google")
+    suspend fun loginWithGoogle(
+        @Body request: AniloversGoogleLoginRequest
+    ): AniloversLoginResponse
 }
 
 object AniloversBackendClient {

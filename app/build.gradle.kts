@@ -187,6 +187,9 @@ dependencies {
     implementation(libs.bundles.androidx)
     implementation(libs.androidx.webkit)
 
+    // Google Sign-In (anilovers backend login)
+    implementation("com.google.android.gms:play-services-auth:21.2.0")
+
     // Kotlin
     implementation(libs.kotlin.reflect)
     implementation(libs.kotlin.stdlib)
