@@ -11,6 +11,7 @@ import android.widget.FrameLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.view.isVisible
+import app.anilovers.R
 
 /**
  * Fase 2: nilai gate countdown.
