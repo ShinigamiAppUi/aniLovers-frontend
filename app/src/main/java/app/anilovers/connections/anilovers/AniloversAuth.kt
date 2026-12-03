@@ -64,7 +64,22 @@ object AniloversAuth {
     fun username(): String =
         PrefManager.getVal<String>(PrefName.BackendUsername).trim()
 
-    fun logout(context: Context) {
+    /**
+     * Logout: akhiri sesi di backend dulu (best-effort), baru bersihkan state lokal.
+     *
+     * Endpoint `POST /v1/auth/logout` membaca token dari header `Authorization` via
+     * interceptor, jadi token lokal baru boleh dihapus setelah panggilan selesai —
+     * kalau tidak, sesi di server tetap hidup sampai kedaluwarsa. Kegagalan jaringan
+     * atau server lama diabaikan supaya pengguna tetap bisa logout saat offline.
+     */
+    suspend fun logout(context: Context) {
+        if (isLoggedIn()) {
+            try {
+                AniloversBackendClient.api.logout()
+            } catch (e: Exception) {
+                // Best-effort: sesi lokal tetap harus berakhir.
+            }
+        }
         PrefManager.setVal(PrefName.BackendSessionToken, "")
         PrefManager.setVal(PrefName.BackendUsername, "")
         getClient(context)?.signOut()

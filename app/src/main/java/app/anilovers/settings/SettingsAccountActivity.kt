@@ -387,10 +387,13 @@ object AccountsScreen : SettingsScreen("accounts", R.string.accounts, R.drawable
                 summaryText = { AniloversAuth.username().ifBlank { null } },
                 onClick = { host, _ ->
                     if (AniloversAuth.isLoggedIn()) {
-                        AniloversAuth.logout(host.activity)
-                        PrePlayGateRemote.isPremium = false
-                        snackString("Logout anilovers berhasil")
-                        host.refresh()
+                        // logout() memanggil backend dulu (best-effort), jadi perlu coroutine.
+                        host.activity.lifecycleScope.launch {
+                            AniloversAuth.logout(host.activity)
+                            PrePlayGateRemote.isPremium = false
+                            snackString("Logout anilovers berhasil")
+                            host.refresh()
+                        }
                     } else {
                         (host.activity as SettingsAccountActivity).launchAniloversSignIn()
                     }

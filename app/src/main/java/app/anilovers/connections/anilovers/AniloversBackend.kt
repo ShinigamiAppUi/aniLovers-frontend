@@ -79,6 +79,11 @@ data class AniloversGoogleLoginRequest(
     @SerializedName("deviceId") val deviceId: String? = null
 )
 
+/** Response logout backend: sesi yang dipakai sudah dihapus di server. */
+data class AniloversLogoutResponse(
+    @SerializedName("loggedOut") val loggedOut: Boolean? = null
+)
+
 /** Response login Google backend. */
 data class AniloversLoginResponse(
     @SerializedName("sessionToken") val sessionToken: String? = null,
@@ -148,6 +153,14 @@ interface AniloversBackendApi {
      */
     @GET("v1/public/config")
     suspend fun getGateConfig(): GateConfigResponse
+
+    /**
+     * Logout: backend menghapus sesi yang sedang dipakai. Token diambil dari header
+     * `Authorization` oleh interceptor, jadi tidak ada body yang perlu dikirim.
+     * Server membalas `{success, data:{loggedOut:true}}`.
+     */
+    @POST("v1/auth/logout")
+    suspend fun logout(): ApiResponse<AniloversLogoutResponse>
 
     /**
      * Login Google: tukar Google ID token dengan session token anilovers.
