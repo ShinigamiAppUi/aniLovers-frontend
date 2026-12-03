@@ -49,6 +49,14 @@ val backendBaseUrl: String = (findProperty("aniloversBackendBaseUrl") as String?
     ?: System.getenv("ANILOVERS_BACKEND_BASE_URL")?.trim()?.takeIf { it.isNotEmpty() }
     ?: "http://127.0.0.1:8080/"
 
+// Google OAuth client ID (Web) untuk login anilovers. Default boleh kosong: nilainya
+// masih bisa diisi dari Settings -> Common, dan aplikasi menampilkan pesan jelas saat
+// belum diatur.
+val backendGoogleClientId: String = (findProperty("aniloversGoogleClientId") as String?)
+    ?.trim()?.takeIf { it.isNotEmpty() }
+    ?: System.getenv("ANILOVERS_GOOGLE_CLIENT_ID")?.trim()?.takeIf { it.isNotEmpty() }
+    ?: ""
+
 android {
     namespace = "app.anilovers"
     compileSdk = 37
@@ -69,6 +77,7 @@ android {
         signingConfig = signingConfigs.getByName("debug")
 
         buildConfigField("String", "BACKEND_BASE_URL", "\"$backendBaseUrl\"")
+        buildConfigField("String", "BACKEND_GOOGLE_CLIENT_ID", "\"$backendGoogleClientId\"")
     }
 
     splits {

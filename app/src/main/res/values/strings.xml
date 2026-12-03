@@ -1084,6 +1084,14 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="backend_url_hint">http://host:port/</string>
     <string name="backend_url_dialog_desc">Kosongkan atau tekan Reset untuk memakai bawaan build (%1$s). Perubahan langsung dipakai tanpa rebuild.</string>
     <string name="backend_url_saved">Backend URL: %1$s</string>
+    <string name="backend_google_client_id">Google Client ID</string>
+    <string name="backend_google_client_id_desc">Client ID OAuth untuk login anilovers (Google only)</string>
+    <string name="backend_google_client_id_hint">xxxxx.apps.googleusercontent.com</string>
+    <string name="backend_google_client_id_dialog_desc">Dipakai untuk menukar Google ID token menjadi sesi anilovers. Kosongkan atau tekan Reset untuk memakai bawaan build (%1$s).</string>
+    <string name="backend_google_client_id_no_default">belum diset</string>
+    <string name="backend_google_client_id_saved">Google Client ID: %1$s</string>
+    <string name="backend_google_client_id_empty">Belum diset</string>
+    <string name="backend_google_client_id_cleared">Google Client ID dikosongkan: login anilovers tidak tersedia sampai diisi</string>
     <string name="force_legacy_installer_desc">Use the legacy installer to install extensions (For older android phones)</string>
     <string name="skip_loading_extension_icons_desc">Don\'t load icons of extensions on the extension page</string>
     <string name="NSFWExtention_desc">Enable 18+ extensions from search (May remove some useful extensions)</string>

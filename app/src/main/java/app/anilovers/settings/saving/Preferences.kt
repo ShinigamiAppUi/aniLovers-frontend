@@ -69,6 +69,8 @@ enum class PrefName(val data: Pref) {
     BackendBaseUrl(Pref(Location.General, String::class, "")),
     // Token sesi backend (Bearer) untuk endpoint guarded; kosong berarti belum login.
     BackendSessionToken(Pref(Location.General, String::class, "")),
+    // Override Google client ID untuk login anilovers; kosong berarti pakai
+    // BuildConfig.BACKEND_GOOGLE_CLIENT_ID.
     BackendGoogleClientId(Pref(Location.General, String::class, "")),
     // Username dari respons login backend, untuk status di Settings → Accounts.
     BackendUsername(Pref(Location.General, String::class, "")),

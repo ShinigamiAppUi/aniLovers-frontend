@@ -2,6 +2,7 @@ package app.anilovers.connections.anilovers
 
 import android.content.Context
 import android.content.Intent
+import app.anilovers.BuildConfig
 import app.anilovers.settings.saving.PrefManager
 import app.anilovers.settings.saving.PrefName
 import com.google.android.gms.auth.api.signin.GoogleSignIn
@@ -17,11 +18,18 @@ import com.google.android.gms.auth.api.signin.GoogleSignInOptions
  */
 object AniloversAuth {
 
-    fun webClientId(context: Context): String =
-        PrefManager.getVal<String>(PrefName.BackendGoogleClientId).trim()
+    /**
+     * Client ID default dari build (gradle.properties / -P / env). Kosong bila build
+     * tidak mengisinya; Settings bisa menimpanya saat runtime.
+     */
+    val buildClientId: String = BuildConfig.BACKEND_GOOGLE_CLIENT_ID.trim()
+
+    /** Client ID efektif: isian Settings bila ada, kalau tidak default build. */
+    fun webClientId(): String =
+        PrefManager.getVal<String>(PrefName.BackendGoogleClientId).trim().ifBlank { buildClientId }
 
     fun getClient(context: Context): GoogleSignInClient? {
-        val clientId = webClientId(context)
+        val clientId = webClientId()
         if (clientId.isBlank()) return null
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
             .requestIdToken(clientId)

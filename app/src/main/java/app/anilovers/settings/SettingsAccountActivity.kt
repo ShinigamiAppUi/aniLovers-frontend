@@ -67,9 +67,9 @@ class SettingsAccountActivity : SettingsScreenActivity() {
     }
 
     fun launchAniloversSignIn() {
-        val clientId = AniloversAuth.webClientId(this)
+        val clientId = AniloversAuth.webClientId()
         if (clientId.isBlank()) {
-            snackString("Google client ID belum diisi (Settings → Backend Google Client ID)")
+            snackString("Login anilovers belum diatur: isi Google Client ID di Settings → Common, atau build dengan -PaniloversGoogleClientId=...")
             return
         }
         val intent = AniloversAuth.getSignInIntent(this)

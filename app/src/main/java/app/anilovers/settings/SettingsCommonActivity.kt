@@ -13,6 +13,7 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.lifecycleScope
 import app.anilovers.R
 import app.anilovers.connections.anilist.Anilist
+import app.anilovers.connections.anilovers.AniloversAuth
 import app.anilovers.connections.anilovers.AniloversBackendClient
 import app.anilovers.parsers.AnimeSources
 import app.anilovers.databinding.DialogSetPasswordBinding
@@ -339,6 +340,48 @@ class SettingsCommonActivity : SettingsScreenActivity() {
         }
     }
 
+    /**
+     * Mengatur Google client ID untuk login anilovers. Nilai kosong berarti memakai
+     * default build (bisa juga kosong, dan itu ditampilkan apa adanya).
+     */
+    internal fun showBackendGoogleClientIdDialog(onSaved: () -> Unit = {}) {
+        val defaultId = AniloversAuth.buildClientId
+        val dialogView = DialogUserAgentBinding.inflate(layoutInflater)
+        val box = dialogView.userAgentTextBox
+        box.hint = getString(R.string.backend_google_client_id_hint)
+        box.setSingleLine()
+        box.setText(AniloversAuth.webClientId())
+        dialogView.subtitle.visibility = View.VISIBLE
+        dialogView.subtitle.text = getString(
+            R.string.backend_google_client_id_dialog_desc,
+            defaultId.ifBlank { getString(R.string.backend_google_client_id_no_default) }
+        )
+
+        fun applyId(entered: String) {
+            val trimmed = entered.trim()
+            if (trimmed.isEmpty() || trimmed == defaultId) {
+                PrefManager.removeVal(PrefName.BackendGoogleClientId)
+            } else {
+                PrefManager.setVal(PrefName.BackendGoogleClientId, trimmed)
+            }
+            val effective = AniloversAuth.webClientId()
+            toast(
+                if (effective.isEmpty()) getString(R.string.backend_google_client_id_cleared)
+                else getString(R.string.backend_google_client_id_saved, effective)
+            )
+            onSaved()
+        }
+
+        customAlertDialog().apply {
+            setTitle(R.string.backend_google_client_id)
+            setCustomView(dialogView.root)
+            setPosButton(R.string.ok) { applyId(box.text?.toString().orEmpty()) }
+            setNeutralButton(R.string.reset) { applyId("") }
+            setNegButton(R.string.cancel)
+            show()
+        }
+    }
+
     internal fun showRebuildDownloadIndexDialog() {
         customAlertDialog().apply {
             setTitle(R.string.rebuild_download_index)
@@ -401,6 +444,15 @@ object CommonScreen : SettingsScreen("common", R.string.common, R.drawable.ic_li
                 current = { AniloversBackendClient.baseUrl },
                 keys = listOf(PrefName.BackendBaseUrl),
                 onClick = { host, _ -> common(host).showBackendUrlDialog { host.refresh() } }),
+            actionRow("backend_google_client_id", R.string.backend_google_client_id,
+                R.string.backend_google_client_id_desc, R.drawable.ic_round_person_24,
+                current = { c ->
+                    AniloversAuth.webClientId().ifBlank {
+                        c.getString(R.string.backend_google_client_id_empty)
+                    }
+                },
+                keys = listOf(PrefName.BackendGoogleClientId),
+                onClick = { host, _ -> common(host).showBackendGoogleClientIdDialog { host.refresh() } }),
         )),
         Section(R.string.downloads, listOf(
             choiceRow(PrefName.DownloadManager, R.string.download_manager_select, R.drawable.ic_download_24,
