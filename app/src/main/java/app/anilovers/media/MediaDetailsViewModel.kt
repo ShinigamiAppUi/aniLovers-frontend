@@ -1019,8 +1019,7 @@ class MediaDetailsViewModel : ViewModel() {
     private fun launchBestEpisodeStream(media: Media, epKey: String) {
         val context = currContext() ?: return
         val ep = media.anime?.episodes?.getEpisode(epKey) ?: return
-        val selectedKey = media.anime?.episodes?.getEpisodeKey(epKey) ?: epKey
-        media.anime?.selectedEpisode = selectedKey
+        media.anime?.selectedEpisode = media.anime?.episodes?.getEpisodeKey(epKey) ?: epKey
         Handler(Looper.getMainLooper()).post {
             MainScope().launch(Dispatchers.IO) {
                 try {
@@ -1041,10 +1040,6 @@ class MediaDetailsViewModel : ViewModel() {
                     }
                     ep.selectedExtractor = extractor.server.name
                     ep.selectedVideo = extractor.videos.indexOf(bestVideo).coerceAtLeast(0)
-                    media.anime?.episodes?.get(selectedKey)?.let { stored ->
-                        stored.selectedExtractor = ep.selectedExtractor
-                        stored.selectedVideo = ep.selectedVideo
-                    }
                     withContext(Dispatchers.Main) {
                         MpvPlayerActivity.media = media
                         MpvPlayerActivity.initialized = true
