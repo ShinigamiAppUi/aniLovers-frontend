@@ -51,10 +51,12 @@ def put_file(path, content, sha, message):
     print("pushed", path, res["commit"]["sha"])
 
 
-commits = call("GET", f"/repos/{REPO}/commits?sha={BRANCH}&per_page=5")
-if any(MARKER in item["commit"]["message"] for item in commits):
-    print("already applied")
-    sys.exit(0)
+commits = call("GET", f"/repos/{REPO}/commits?sha={BRANCH}&per_page=10")
+for item in commits:
+    message = item["commit"]["message"]
+    if message.startswith("refactor(fase1):") and MARKER in message:
+        print("already applied", item["sha"])
+        sys.exit(0)
 
 vm_path = "app/src/main/java/app/anilovers/media/MediaDetailsViewModel.kt"
 vm, vm_sha = get_file(vm_path)
@@ -66,17 +68,21 @@ vm_old_1 = (
 vm_new_1 = (
     "        media.anime?.selectedEpisode = media.anime?.episodes?.getEpisodeKey(epKey) ?: epKey\n"
 )
-assert vm.count(vm_old_1) == 1, ("vm1", vm.count(vm_old_1))
-vm = vm.replace(vm_old_1, vm_new_1)
-
 vm_old_2 = (
     "                    media.anime?.episodes?.get(selectedKey)?.let { stored ->\n"
     "                        stored.selectedExtractor = ep.selectedExtractor\n"
     "                        stored.selectedVideo = ep.selectedVideo\n"
     "                    }\n"
 )
-assert vm.count(vm_old_2) == 1, ("vm2", vm.count(vm_old_2))
-vm = vm.replace(vm_old_2, "")
+vm_changed = False
+if vm.count(vm_old_1) == 1:
+    vm = vm.replace(vm_old_1, vm_new_1)
+    vm_changed = True
+if vm.count(vm_old_2) == 1:
+    vm = vm.replace(vm_old_2, "")
+    vm_changed = True
+if not vm_changed:
+    print("vm already simplified")
 
 act_path = "app/src/main/java/app/anilovers/media/anime/MpvPlayerActivity.kt"
 act, act_sha = get_file(act_path)
@@ -86,9 +92,6 @@ act_old_1 = (
     "        val resumePosition = if (playerManager.isInitialized) {\n"
 )
 act_new_1 = "        val resumePosition = if (playerManager.isInitialized) {\n"
-assert act.count(act_old_1) == 1, ("act1", act.count(act_old_1))
-act = act.replace(act_old_1, act_new_1)
-
 act_old_2 = (
     "        episode.selectedExtractor = serverName\n"
     "        episode.selectedVideo = videoIndex\n"
@@ -107,9 +110,6 @@ act_new_2 = (
     "        if (playerManager.isInitialized) releasePlayer()\n"
     "        initPlayer()\n"
 )
-assert act.count(act_old_2) == 1, ("act2", act.count(act_old_2))
-act = act.replace(act_old_2, act_new_2)
-
 act_old_3 = (
     "    private fun updateCommentsPanelVisibility() {\n"
     "        val panel = commentsPanel ?: return\n"
@@ -125,22 +125,25 @@ act_new_3 = (
     "        binding.playerCommentsContainer.isVisible = portrait && !isInPipMode()\n"
     "    }\n"
 )
-assert act.count(act_old_3) == 1, ("act3", act.count(act_old_3))
-act = act.replace(act_old_3, act_new_3)
+act_changed = False
+for old, new in ((act_old_1, act_new_1), (act_old_2, act_new_2), (act_old_3, act_new_3)):
+    if act.count(old) == 1:
+        act = act.replace(old, new)
+        act_changed = True
+if not act_changed:
+    print("activity already simplified")
 
-put_file(
-    vm_path,
-    vm,
-    vm_sha,
-    "refactor(fase1): hapus sinkronisasi episode yang berulang di launchBestEpisodeStream " + MARKER,
-)
-act, act_sha = get_file(act_path)
-if act.count(act_old_1) == 1 and act.count(act_old_2) == 1 and act.count(act_old_3) == 1:
+if vm_changed:
+    put_file(
+        vm_path,
+        vm,
+        vm_sha,
+        "refactor(fase1): hapus sinkronisasi episode berulang di launchBestEpisodeStream " + MARKER,
+    )
+if act_changed:
     put_file(
         act_path,
         act,
         act_sha,
         "refactor(fase1): sederhanakan switchStream dan toggle panel komentar " + MARKER,
     )
-else:
-    print("activity already applied")
