@@ -7,6 +7,7 @@ import com.google.gson.annotations.SerializedName
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -47,6 +48,25 @@ data class ApiResponse<T>(
     val data: T
 )
 
+/**
+ * Status entitlement pengguna (premium). Field yang relevan untuk gate: [noAds]
+ * dan [isVIPActive]. Endpoint guarded: butuh token sesi backend.
+ */
+data class UserEntitlements(
+    @SerializedName("noAds") val noAds: Boolean? = null,
+    @SerializedName("isVIPActive") val isVIPActive: Boolean? = null,
+    @SerializedName("vipStatus") val vipStatus: Int? = null
+)
+
+/**
+ * Konfigurasi gate (house ad) dari backend. Endpoint publik opsional; bila tidak
+ * tersedia, frontend memakai fallback 90/5.
+ */
+data class GateConfigResponse(
+    @SerializedName("house_ad_duration_seconds") val totalSeconds: Int? = null,
+    @SerializedName("house_ad_skip_after_seconds") val skipAfterSeconds: Int? = null
+)
+
 interface AniloversBackendApi {
     /**
      * Daftar source anime aktif. Backend membalas dengan envelope standar
@@ -83,6 +103,22 @@ interface AniloversBackendApi {
         @Query("resolve") resolveEpisodeId: String? = null,
         @Query("quality") quality: String? = null
     ): ApiResponse<List<EpisodeResponse>>
+
+    /**
+     * Entitlement pengguna yang sedang login (premium / no ads). Guarded: kirim
+     * `Authorization: Bearer <token>` dari [authorization].
+     */
+    @GET("v1/me/entitlements")
+    suspend fun getMyEntitlements(
+        @Header("Authorization") authorization: String? = null
+    ): UserEntitlements
+
+    /**
+     * Konfigurasi gate (durasi house ad) dari backend. Best-effort: endpoint bisa
+     * belum tersedia; pemanggil harus menangani kegagalan dan memakai fallback.
+     */
+    @GET("v1/public/config")
+    suspend fun getGateConfig(): GateConfigResponse
 }
 
 object AniloversBackendClient {

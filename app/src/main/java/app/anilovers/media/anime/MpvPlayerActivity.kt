@@ -491,7 +491,10 @@ class MpvPlayerActivity : AppCompatActivity() {
         initEpisodeProgressAndLaunch()
         // Setelah media dan episode siap, supaya bar mini tidak membaca state yang belum ada.
         setupMiniPlayer()
-        setupPrePlayGate()
+        lifecycleScope.launch {
+            runCatching { PrePlayGateRemote.refresh() }
+            if (!isFinishing) setupPrePlayGate()
+        }
     }
 
     private fun bindControlViews() {
@@ -1872,15 +1875,25 @@ class MpvPlayerActivity : AppCompatActivity() {
 
     /** Fase 2: layar pra-putar dengan countdown sebelum video diputar. */
     private fun setupPrePlayGate() {
+        // Pengguna premium: bypass gate (tidak tampil, langsung putar).
+        if (PrePlayGateRemote.isPremium) {
+            gatePending = false
+            binding.prePlayGate.isVisible = false
+            if (playerManager.isInitialized) playerManager.play()
+            return
+        }
         // Gate dimatikan (durasi 0): jangan tahan playback sama sekali.
-        if (PrePlayGateConfig.TOTAL_SECONDS <= 0) {
+        if (PrePlayGateConfig.totalSeconds <= 0) {
             gatePending = false
             binding.prePlayGate.isVisible = false
             if (playerManager.isInitialized) playerManager.play()
             return
         }
         if (playerManager.isInitialized) playerManager.pause()
-        binding.prePlayGate.start {
+        binding.prePlayGate.start(
+            totalSeconds = PrePlayGateConfig.totalSeconds,
+            skipAfterSeconds = PrePlayGateConfig.skipAfterSeconds
+        ) {
             gatePending = false
             if (!isFinishing && playerManager.isInitialized) playerManager.play()
         }

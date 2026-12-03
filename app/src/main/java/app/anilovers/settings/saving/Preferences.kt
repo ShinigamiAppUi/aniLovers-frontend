@@ -67,6 +67,8 @@ enum class PrefName(val data: Pref) {
     IncludeAnimeList(Pref(Location.General, Boolean::class, true)),
     // Override runtime base URL backend; kosong berarti pakai BuildConfig.BACKEND_BASE_URL.
     BackendBaseUrl(Pref(Location.General, String::class, "")),
+    // Token sesi backend (Bearer) untuk endpoint guarded; kosong berarti belum login.
+    BackendSessionToken(Pref(Location.General, String::class, "")),
     IncludeMangaList(Pref(Location.General, Boolean::class, true)),
     AdultOnly(Pref(Location.General, Boolean::class, false)),
     CommentsEnabled(Pref(Location.General, Int::class, 0)),

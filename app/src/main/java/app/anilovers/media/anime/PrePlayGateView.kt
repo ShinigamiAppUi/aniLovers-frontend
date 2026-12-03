@@ -22,11 +22,17 @@ import app.anilovers.R
  */
 object PrePlayGateConfig {
 
-    /** Durasi total layar pra-putar (detik). Wibuku default house ad = 90 detik. */
-    const val TOTAL_SECONDS = 90
+    /** Durasi total default (detik). Wibuku house ad default = 90 detik. */
+    const val DEFAULT_TOTAL_SECONDS = 90
 
-    /** Tombol "Lewati" baru aktif setelah N detik ini. */
-    const val SKIP_AFTER_SECONDS = 5
+    /** Tombol "Lewati" default aktif setelah N detik ini. */
+    const val DEFAULT_SKIP_AFTER_SECONDS = 5
+
+    /** Durasi total yang bisa di-override dari config backend (fallback default). */
+    @Volatile var totalSeconds: Int = DEFAULT_TOTAL_SECONDS
+
+    /** Skip-after yang bisa di-override dari config backend (fallback default). */
+    @Volatile var skipAfterSeconds: Int = DEFAULT_SKIP_AFTER_SECONDS
 }
 
 /**
@@ -62,8 +68,8 @@ class PrePlayGateView @JvmOverloads constructor(
      * maupun karena tombol "Lewati" ditekan.
      */
     fun start(
-        totalSeconds: Int = PrePlayGateConfig.TOTAL_SECONDS,
-        skipAfterSeconds: Int = PrePlayGateConfig.SKIP_AFTER_SECONDS,
+        totalSeconds: Int = PrePlayGateConfig.totalSeconds,
+        skipAfterSeconds: Int = PrePlayGateConfig.skipAfterSeconds,
         onFinished: () -> Unit
     ) {
         val total = totalSeconds.coerceAtLeast(1)
