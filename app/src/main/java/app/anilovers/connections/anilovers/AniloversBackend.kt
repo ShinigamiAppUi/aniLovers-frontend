@@ -4,6 +4,7 @@ import app.anilovers.BuildConfig
 import app.anilovers.settings.saving.PrefManager
 import app.anilovers.settings.saving.PrefName
 import com.google.gson.annotations.SerializedName
+import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
@@ -183,12 +184,27 @@ object AniloversBackendClient {
                 ?: buildApi(url).also { cachedApi = url to it }
         }
 
-    private fun buildApi(url: String): AniloversBackendApi =
-        Retrofit.Builder()
+    private fun buildApi(url: String): AniloversBackendApi {
+        val client = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val token = PrefManager.getVal<String>(PrefName.BackendSessionToken)
+                val request = if (token.isNotBlank()) {
+                    chain.request().newBuilder()
+                        .header("Authorization", "Bearer $token")
+                        .build()
+                } else {
+                    chain.request()
+                }
+                chain.proceed(request)
+            }
+            .build()
+        return Retrofit.Builder()
             .baseUrl(url)
+            .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(AniloversBackendApi::class.java)
+    }
 
     /**
      * Merapikan URL yang diketik pengguna: spasi dibuang, skema `http://` ditambahkan bila
