@@ -4,6 +4,7 @@ import app.anilovers.BuildConfig
 import app.anilovers.settings.saving.PrefManager
 import app.anilovers.settings.saving.PrefName
 import com.google.gson.annotations.SerializedName
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -215,27 +216,45 @@ object AniloversBackendClient {
                 ?: buildApi(url).also { cachedApi = url to it }
         }
 
+    /**
+     * Interceptor token sesi: menambahkan `Authorization: Bearer <token>` bila ada, lalu
+     * mengakhiri sesi lokal saat endpoint guarded membalas 401.
+     *
+     * Dipisah dari [buildApi] agar jalur 401 (guarded vs `/v1/auth/...`) bisa diuji
+     * dengan MockWebServer tanpa prefs Android.
+     *
+     * Endpoint `/v1/auth/...` dikecualikan karena 401 di sana adalah kegagalan login
+     * atau logout itu sendiri, bukan sesi yang kedaluwarsa.
+     */
+    fun authInterceptor(
+        tokenProvider: () -> String,
+        onUnauthorized: () -> Unit
+    ): Interceptor = Interceptor { chain ->
+        val token = tokenProvider()
+        val request = if (token.isNotBlank()) {
+            chain.request().newBuilder()
+                .header("Authorization", "Bearer $token")
+                .build()
+        } else {
+            chain.request()
+        }
+        val response = chain.proceed(request)
+        // 401 dari endpoint guarded berarti token sudah mati: bersihkan sesi sekarang
+        // supaya UI tidak terus menampilkan status login.
+        if (SessionRules.endsSessionOnUnauthorized(response.code, request.url.encodedPath)) {
+            onUnauthorized()
+        }
+        response
+    }
+
     private fun buildApi(url: String): AniloversBackendApi {
         val client = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                val token = PrefManager.getVal<String>(PrefName.BackendSessionToken)
-                val request = if (token.isNotBlank()) {
-                    chain.request().newBuilder()
-                        .header("Authorization", "Bearer $token")
-                        .build()
-                } else {
-                    chain.request()
-                }
-                val response = chain.proceed(request)
-                // 401 dari endpoint guarded berarti token sudah mati: bersihkan sesi
-                // sekarang supaya UI tidak terus menampilkan status login. Endpoint
-                // /v1/auth/* dikecualikan karena 401 di sana adalah kegagalan login
-                // atau logout itu sendiri, bukan sesi yang kedaluwarsa.
-                if (SessionRules.endsSessionOnUnauthorized(response.code, request.url.encodedPath)) {
-                    AniloversSession.onUnauthorized()
-                }
-                response
-            }
+            .addInterceptor(
+                authInterceptor(
+                    tokenProvider = { PrefManager.getVal<String>(PrefName.BackendSessionToken) },
+                    onUnauthorized = { AniloversSession.onUnauthorized() }
+                )
+            )
             .build()
         return Retrofit.Builder()
             .baseUrl(url)

@@ -87,14 +87,11 @@ object AniloversAuth {
      * atau server lama diabaikan supaya pengguna tetap bisa logout saat offline.
      */
     suspend fun logout(context: Context) {
-        if (isLoggedIn()) {
-            try {
-                AniloversBackendClient.api.logout()
-            } catch (e: Exception) {
-                // Best-effort: sesi lokal tetap harus berakhir.
-            }
-        }
-        AniloversSession.logoutLocally()
+        AniloversLogout.run(
+            hasSession = isLoggedIn(),
+            logoutRemote = { AniloversBackendClient.api.logout() },
+            clearLocal = { AniloversSession.logoutLocally() }
+        )
         getClient(context)?.signOut()
     }
 }

@@ -181,6 +181,7 @@ dependencies {
     implementation(libs.ffmpeg.kit)
 
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
 
     // MPV Android Lib & Cast & MPD Parser
     implementation(libs.mpv.lib)
