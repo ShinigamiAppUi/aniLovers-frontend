@@ -97,7 +97,11 @@ class PrePlayGateView @JvmOverloads constructor(
     private fun setSkipState(unlockIn: Int, ready: Boolean) {
         skipButton.isEnabled = ready
         skipButton.alpha = if (ready) 1f else 0.5f
-        skipButton.text = if (ready) "Lewati" else "Lewati dalam ${unlockIn}s"
+        skipButton.text = if (ready) {
+            context.getString(R.string.preplay_gate_skip)
+        } else {
+            context.getString(R.string.preplay_gate_skip_in, unlockIn)
+        }
     }
 
     private fun finish() {

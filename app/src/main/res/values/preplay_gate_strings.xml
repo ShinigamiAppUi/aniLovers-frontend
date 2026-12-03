@@ -1,0 +1,5 @@
+<resources>
+    <!-- Pre-play gate countdown -->
+    <string name="preplay_gate_skip">Lewati</string>
+    <string name="preplay_gate_skip_in">Lewati dalam %1$ds</string>
+</resources>
