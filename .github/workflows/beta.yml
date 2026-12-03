@@ -1,6 +1,7 @@
 name: Build APK and Notify Discord
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - "v*.*.*"
@@ -20,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     env:
       CI: true
       SKIP_BUILD: false
@@ -89,7 +91,7 @@ jobs:
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
       with:
         distribution: 'temurin'
-        java-version: 25
+        java-version: 21
 
     - name: Cache Gradle dependencies
       if: ${{ env.SKIP_BUILD != 'true' }}
@@ -114,21 +116,38 @@ jobs:
 
     - name: Build with Gradle
       if: ${{ env.SKIP_BUILD != 'true' }}
+      shell: bash
       env:
         GITHUB_REPO_VAL: ${{ github.repository }}
         KEYSTORE_PASSWORD_VAL: ${{ secrets.KEYSTORE_PASSWORD }}
         KEY_ALIAS_VAL: ${{ secrets.KEY_ALIAS }}
         KEY_PASSWORD_VAL: ${{ secrets.KEY_PASSWORD }}
       run: |
+        set -o pipefail
         if [ "$GITHUB_REPO_VAL" == "rebelonion/Dantotsu" ]; then
           ./gradlew assembleGoogleAlpha \
             -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/key.keystore" \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD_VAL" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS_VAL" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD_VAL"
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD_VAL" \
+            2>&1 | tee gradle-build.log
         else
-          ./gradlew assembleGoogleAlpha
+          ./gradlew assembleGoogleAlpha 2>&1 | tee gradle-build.log
         fi
+
+    - name: Ringkas error kompilasi
+      if: failure() && env.SKIP_BUILD != 'true'
+      shell: bash
+      run: |
+        [ -f gradle-build.log ] || exit 0
+        echo "--- 40 baris terakhir log Gradle ---"
+        tail -n 40 gradle-build.log || true
+        echo "--- baris error Kotlin ---"
+        grep -E '^e: ' gradle-build.log | head -20 || true
+        { grep -E '^e: ' gradle-build.log | head -5 || true; tail -n 5 gradle-build.log || true; } | while IFS= read -r line; do
+          line="${line//$'\r'/''}"
+          echo "::error title=Gradle::${line}"
+        done
 
     - name: Generate APK checksum
       if: ${{ env.SKIP_BUILD != 'true' }}

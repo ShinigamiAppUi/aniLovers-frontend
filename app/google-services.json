@@ -26,6 +26,25 @@
     },
     {
       "client_info": {
+        "mobilesdk_app_id": "1:455378009123:android:75552a6a8486877a98c596",
+        "android_client_info": {
+          "package_name": "app.anilovers.beta"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7hpP-IHuo577yJjHwovYGR7z6aAading"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:455378009123:android:a8b7000795ad4aec98c596",
         "android_client_info": {
           "package_name": "com.anilovers.app"

@@ -31,6 +31,7 @@ import android.view.WindowManager
 import android.widget.AdapterView
 import android.widget.ImageButton
 import android.widget.Spinner
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -209,6 +210,7 @@ class MpvPlayerActivity : AppCompatActivity() {
     private var wasPlayingOnPause = false
     private var isStandaloneMode = false
     private var isTogetherStreamMode = false
+    private var commentsPanel: PlayerCommentsView? = null
 
     private val watchRoomBridge = object : WatchRoomPlayerBridge {
         override fun isPlayerReady(): Boolean = this@MpvPlayerActivity::playerManager.isInitialized && playerManager.isInitialized
@@ -469,6 +471,7 @@ class MpvPlayerActivity : AppCompatActivity() {
         setupPlayerControlListeners()
         if (!setupEpisodeListAndNavigation()) return
         setupDisplayAndSettings()
+        setupCommentsPanel()
         initEpisodeProgressAndLaunch()
     }
 
@@ -499,7 +502,7 @@ class MpvPlayerActivity : AppCompatActivity() {
         episodeTitle = playerView.findViewById(R.id.exo_ep_sel)
         customCastButton = playerView.findViewById(R.id.exo_cast)
         playerView.controllerShowTimeoutMs = 5000
-        exoSource.setOnClickListener { sourceClick() }
+        exoSource.setOnClickListener { openStreamSelector() }
     }
 
     private fun initPlayerManagers() {
@@ -775,7 +778,7 @@ class MpvPlayerActivity : AppCompatActivity() {
                 }
                 orientationListener?.enable()
             }
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
             exoRotate.setOnClickListener {
                 requestedOrientation = rotation
                 it.visibility = View.GONE
@@ -1472,7 +1475,7 @@ class MpvPlayerActivity : AppCompatActivity() {
         val lang = SUBTITLE_LANGUAGES.getOrNull(PrefManager.getVal<Int>(PrefName.SubLanguage)) ?: "English"
         subtitle = resolveInitialSubtitle(ext, lang)
 
-        exoSource.setOnClickListener { sourceClick() }
+        exoSource.setOnClickListener { openStreamSelector() }
         triggerOnlineEpisodeMapping()
 
         exoSubtitle.isVisible = true
@@ -1619,6 +1622,86 @@ class MpvPlayerActivity : AppCompatActivity() {
         progressManager.updateWidgetState(isExiting = true)
         discordManager.clear()
         playerManager.release()
+    }
+
+    private fun openStreamSelector() {
+        if (!this::episode.isInitialized || supportFragmentManager.isStateSaved) return
+        val extractors = episode.extractors.orEmpty().filter { it.videos.isNotEmpty() }
+        if (extractors.isEmpty()) {
+            toast("Belum ada server untuk episode ini")
+            sourceClick()
+            return
+        }
+        if (playerManager.isInitialized) playerManager.pause()
+        StreamSelectorBottomSheet().apply {
+            videoExtractors = extractors
+            currentServer = episode.selectedExtractor
+            currentVideo = episode.selectedVideo
+            onStreamSelected = { serverName, videoIndex -> switchStream(serverName, videoIndex) }
+            onOpenServerSelector = { sourceClick() }
+        }.show(supportFragmentManager, "streams")
+    }
+
+    /** Ganti kualitas/server tanpa keluar dari player; posisi tonton dipertahankan. */
+    fun switchStream(serverName: String, videoIndex: Int) {
+        if (!this::episode.isInitialized) return
+        val resumePosition = if (playerManager.isInitialized) {
+            playerManager.mpvView.currentPosition.value
+        } else {
+            playbackPosition
+        }
+        playbackPosition = resumePosition
+        targetStartPosition = resumePosition
+        episode.selectedExtractor = serverName
+        episode.selectedVideo = videoIndex
+        if (playerManager.isInitialized) releasePlayer()
+        initPlayer()
+    }
+
+    private fun setupCommentsPanel() {
+        if (PrefManager.getVal<Int>(PrefName.CommentsEnabled) != 1) return
+        if (media.id <= 0) return
+        val panel = PlayerCommentsView(this)
+        binding.playerCommentsContainer.addView(
+            panel,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        panel.setup(media.id)
+        commentsPanel = panel
+        updateCommentsPanelVisibility()
+    }
+
+    private fun updateCommentsPanelVisibility() {
+        val panel = commentsPanel
+        val portrait = resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT
+        val showComments = panel != null && portrait && !isInPipMode()
+        binding.playerCommentsContainer.isVisible = showComments
+        applyPlayerLayout(showComments)
+        if (showComments) panel?.loadComments()
+    }
+
+    /**
+     * Fase 1: di potret video dipatok 16:9 di atas dan komentar mengisi sisa layar
+     * (mengikuti layar stream Wibuku). Di lanskap atau PiP video kembali penuh.
+     */
+    private fun applyPlayerLayout(showComments: Boolean) {
+        val lp = binding.playerView.layoutParams as LinearLayout.LayoutParams
+        if (showComments) {
+            lp.height = (resources.displayMetrics.widthPixels * 9f / 16f).toInt()
+            lp.weight = 0f
+        } else {
+            lp.height = 0
+            lp.weight = 1f
+        }
+        binding.playerView.layoutParams = lp
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateCommentsPanelVisibility()
     }
 
     private fun sourceClick() {
@@ -1971,6 +2054,7 @@ class MpvPlayerActivity : AppCompatActivity() {
         super.onResume()
         orientationListener?.enable()
         hideSystemBarsExtendView()
+        updateCommentsPanelVisibility()
         playerView.useController = true
         if (playerManager.isInitialized && wasPlayingOnPause) {
             wasPlayingOnPause = false
@@ -2070,6 +2154,8 @@ class MpvPlayerActivity : AppCompatActivity() {
             } catch (_: Exception) {}
             pipReceiver = null
         }
+        commentsPanel?.release()
+        commentsPanel = null
         super.onDestroy()
     }
 }
