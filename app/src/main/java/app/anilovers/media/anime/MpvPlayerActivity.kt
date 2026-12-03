@@ -588,9 +588,14 @@ class MpvPlayerActivity : AppCompatActivity() {
                 when (state) {
                     PlaybackState.PLAYING -> {
                         if (gatePending) {
-                            // Autoplay dari loadMedia tetap menyalakan playback; tahan sampai gate selesai.
-                            playerManager.pause()
-                            return@collectLatest
+                            if (binding.prePlayGate.isVisible) {
+                                // Autoplay dari loadMedia tetap menyalakan playback; tahan sampai gate selesai.
+                                playerManager.pause()
+                                return@collectLatest
+                            } else {
+                                // Gate sudah tidak tampil (dimatikan/detach/selesai tanpa callback): jangan blokir selamanya.
+                                gatePending = false
+                            }
                         }
                         isBuffering = false
                         updatePlayingUi(true)
@@ -662,7 +667,10 @@ class MpvPlayerActivity : AppCompatActivity() {
     private fun handleFileLoaded() {
         val mpv = playerManager.mpvView
         // Gate masih menghitung: jangan biarkan file yang selesai dimuat langsung berbunyi.
-        if (gatePending) playerManager.pause()
+        if (gatePending) {
+            if (binding.prePlayGate.isVisible) playerManager.pause()
+            else gatePending = false
+        }
         val duration = mpv.duration.value
         val selEp = media.anime?.selectedEpisode
         if (!isStandaloneMode && selEp != null && duration > 0L) {
@@ -1864,10 +1872,17 @@ class MpvPlayerActivity : AppCompatActivity() {
 
     /** Fase 2: layar pra-putar dengan countdown sebelum video diputar. */
     private fun setupPrePlayGate() {
+        // Gate dimatikan (durasi 0): jangan tahan playback sama sekali.
+        if (PrePlayGateConfig.TOTAL_SECONDS <= 0) {
+            gatePending = false
+            binding.prePlayGate.isVisible = false
+            if (playerManager.isInitialized) playerManager.play()
+            return
+        }
         if (playerManager.isInitialized) playerManager.pause()
         binding.prePlayGate.start {
             gatePending = false
-            if (playerManager.isInitialized) playerManager.play()
+            if (!isFinishing && playerManager.isInitialized) playerManager.play()
         }
     }
 
@@ -2109,6 +2124,12 @@ class MpvPlayerActivity : AppCompatActivity() {
     }
 
     private fun enterPipMode() {
+        // PiP harus menampilkan video; kalau gate masih menghitung, selesaikan dulu agar tidak macet.
+        if (gatePending) {
+            gatePending = false
+            binding.prePlayGate.cancel()
+            if (playerManager.isInitialized) playerManager.play()
+        }
         playerView.useController = false
         playerView.hideController()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -2124,6 +2145,11 @@ class MpvPlayerActivity : AppCompatActivity() {
     }
 
     private fun onPipModeChangedInternal(isInPictureInPictureMode: Boolean) {
+        if (isInPictureInPictureMode && gatePending) {
+            gatePending = false
+            binding.prePlayGate.cancel()
+            if (playerManager.isInitialized) playerManager.play()
+        }
         playerView.useController = !isInPictureInPictureMode
         if (isInPictureInPictureMode) {
             playerView.hideController()
@@ -2231,6 +2257,10 @@ class MpvPlayerActivity : AppCompatActivity() {
         if (playerManager.isInitialized && wasPlayingOnPause) {
             wasPlayingOnPause = false
             playerManager.play()
+        }
+        // Self-heal: gate view sudah tidak tampil tapi flag masih menyala → jangan kunci playback.
+        if (gatePending && !binding.prePlayGate.isVisible) {
+            gatePending = false
         }
         if (initialized && this::episode.isInitialized && playerManager.isInitialized) {
             discordManager.updatePresence(

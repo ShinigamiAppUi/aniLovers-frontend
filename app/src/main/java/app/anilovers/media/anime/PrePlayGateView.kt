@@ -114,9 +114,34 @@ class PrePlayGateView @JvmOverloads constructor(
         onFinished = null
     }
 
-    override fun onDetachedFromWindow() {
+    /** Batalkan countdown tanpa memanggil onFinished (pemanggil yang mengatur kelanjutan). */
+    fun cancel() {
+        if (finished) {
+            animator?.cancel()
+            animator = null
+            isVisible = false
+            return
+        }
+        finished = true
         animator?.cancel()
         animator = null
+        isVisible = false
+        onFinished = null
+    }
+
+    override fun onDetachedFromWindow() {
+        if (!finished) {
+            finished = true
+            animator?.cancel()
+            animator = null
+            isVisible = false
+            val cb = onFinished
+            onFinished = null
+            cb?.invoke()
+        } else {
+            animator?.cancel()
+            animator = null
+        }
         super.onDetachedFromWindow()
     }
 }
