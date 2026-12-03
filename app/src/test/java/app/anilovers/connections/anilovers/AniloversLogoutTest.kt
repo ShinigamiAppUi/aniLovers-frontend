@@ -7,7 +7,6 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import retrofit2.Retrofit
@@ -120,20 +119,20 @@ class AniloversLogoutTest {
     }
 
     @Test
-    fun `tanpa token header Authorization tidak dikirim`() {
+    fun `tanpa token request logout tetap dikirim tanpa header Authorization`() {
         token = ""
-        server.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setBody("""{"success":true,"data":{"loggedOut":true}}""")
+        )
 
-        runBlocking {
-            AniloversLogout.run(
-                hasSession = false,
-                logoutRemote = { error("tidak boleh dipanggil tanpa sesi") },
-                clearLocal = {}
-            )
-        }
+        logout()
 
-        assertEquals(0, server.requestCount)
-        assertNull(server.takeRequest(1, java.util.concurrent.TimeUnit.MILLISECONDS))
-        assertTrue(events.isEmpty())
+        // Request benar-benar sampai ke server; yang diuji adalah header-nya.
+        val request = server.takeRequest()
+        assertEquals("/v1/auth/logout", request.path)
+        assertNull(request.getHeader("Authorization"))
+        assertEquals(listOf("remote", "clear"), events)
+        assertEquals("", token)
     }
 }
