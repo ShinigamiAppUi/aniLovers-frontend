@@ -27,6 +27,12 @@
 
     </LinearLayout>
 
+    <app.anilovers.media.anime.PrePlayGateView
+        android:id="@+id/pre_play_gate"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
     <include
         android:id="@+id/castScreenView"
         layout="@layout/layout_cast_screen"
