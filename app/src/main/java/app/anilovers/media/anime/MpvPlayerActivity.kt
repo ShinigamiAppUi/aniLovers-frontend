@@ -473,6 +473,7 @@ class MpvPlayerActivity : AppCompatActivity() {
         setupDisplayAndSettings()
         setupCommentsPanel()
         initEpisodeProgressAndLaunch()
+        setupPrePlayGate()
     }
 
     private fun bindControlViews() {
@@ -1697,6 +1698,14 @@ class MpvPlayerActivity : AppCompatActivity() {
             lp.weight = 1f
         }
         binding.playerView.layoutParams = lp
+    }
+
+    /** Fase 2: layar pra-putar dengan countdown sebelum video diputar. */
+    private fun setupPrePlayGate() {
+        if (playerManager.isInitialized) playerManager.pause()
+        binding.prePlayGate.start {
+            if (playerManager.isInitialized) playerManager.play()
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
