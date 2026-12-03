@@ -34,7 +34,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:textColor="#FFFFFFFF"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="48sp"
                 android:textStyle="bold" />
         </FrameLayout>
@@ -45,7 +45,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="Menyiapkan video"
-            android:textColor="#FFFFFFFF"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="20sp" />
 
         <TextView
@@ -54,7 +54,7 @@
             android:layout_marginTop="6dp"
             android:gravity="center"
             android:text="Video diputar otomatis setelah hitungan selesai."
-            android:textColor="#B3FFFFFF"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="14sp" />
 
         <TextView
@@ -67,7 +67,7 @@
             android:paddingTop="12dp"
             android:paddingBottom="12dp"
             android:text="Lewati dalam 5s"
-            android:textColor="#FFFFFFFF"
+            android:textColor="?attr/colorOnSecondary"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>

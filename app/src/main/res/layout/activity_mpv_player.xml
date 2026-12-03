@@ -10,12 +10,82 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <app.anilovers.media.anime.mpv.DantotsuPlayerView
-            android:id="@+id/player_view"
+        <!-- Panggung video: 16:9 saat normal, 75dp saat diciutkan jadi mini player. -->
+        <FrameLayout
+            android:id="@+id/player_stage"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center" />
+            android:layout_weight="1">
+
+            <app.anilovers.media.anime.mpv.DantotsuPlayerView
+                android:id="@+id/player_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center" />
+
+            <!-- Mini player potret, mengikuti bar 75dp Wibuku: judul + episode + play/pause + tutup. -->
+            <FrameLayout
+                android:id="@+id/player_mini_bar"
+                android:layout_width="match_parent"
+                android:layout_height="75dp"
+                android:layout_gravity="top"
+                android:visibility="gone">
+
+            <!-- Margin kiri (lebar video) diatur applyPlayerLayout() agar thumbnail 16:9 di kiri tetap terlihat. -->
+            <LinearLayout
+                android:id="@+id/player_mini_content"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?attr/colorSurface"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/player_mini_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/player_mini_episode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/player_mini_play"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_round_pause_24"
+                    app:tint="?attr/colorOnSurface" />
+
+                <ImageButton
+                    android:id="@+id/player_mini_close"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_round_close_24"
+                    app:tint="?attr/colorOnSurface" />
+            </LinearLayout>
+            </FrameLayout>
+        </FrameLayout>
 
         <FrameLayout
             android:id="@+id/player_comments_container"

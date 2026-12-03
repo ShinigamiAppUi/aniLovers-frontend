@@ -8,7 +8,7 @@ Tap episode membuka player potret; kualitas dan komentar ada di dalam player, ta
 | `media/anime/MpvPlayerActivity.kt` | orientasi default potret; di potret video dipatok 16:9 di atas dan panel komentar mengisi sisa layar, di lanskap/PiP video kembali penuh; `exo_source` membuka sheet kualitas; `switchStream()` mempertahankan posisi tonton |
 | `media/anime/StreamSelectorBottomSheet.kt` | sheet "Kualitas" dengan baris kualitas + deskripsi singkat, tanda centang untuk yang aktif, dan baris "Ganti server anime…" |
 | `media/anime/PlayerCommentsView.kt` | panel komentar di bawah player memakai `CommentsAPI` |
-| `res/layout/activity_mpv_player.xml` | video + `player_comments_container`, overlay cast tetap di atas |
+| `res/layout/activity_mpv_player.xml` | video (`player_stage`) + `player_comments_container`, overlay cast tetap di atas; mini player 75dp ada di fase 3 (`docs/fase3/player-mini-dan-tema.md`) |
 | `app/google-services.json` | client `app.anilovers`, `app.anilovers.beta`, `com.anilovers.app` supaya flavor google bisa dibangun |
 
 ## Catatan

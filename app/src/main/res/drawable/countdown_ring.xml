@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ring countdown: track tipis + arc sweep ungu->kuning, mengikuti countdown_progress.xml Wibuku. -->
+<!--
+  Ring countdown (pola countdown_progress.xml Wibuku: track tipis + arc sweep 270°).
+  Warna sengaja tidak dipatok: track ikut colorSurfaceVariant, arc ikut colorSecondary
+  ke colorTertiary supaya ikut tema/aksen yang dipilih di aniLovers.
+-->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <shape
             android:shape="ring"
             android:thicknessRatio="16"
             android:useLevel="false">
-            <solid android:color="#33FFFFFF" />
+            <solid android:color="?attr/colorSurfaceVariant" />
         </shape>
     </item>
 
@@ -20,8 +24,8 @@
                 android:useLevel="true">
                 <gradient
                     android:angle="0"
-                    android:endColor="#FFFFEB3B"
-                    android:startColor="#FF7E57C2"
+                    android:endColor="?attr/colorTertiary"
+                    android:startColor="?attr/colorSecondary"
                     android:type="sweep" />
             </shape>
         </rotate>

@@ -23,12 +23,16 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings.System
 import android.util.Rational
+import android.view.GestureDetector
+import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.OrientationEventListener
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.AdapterView
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.Spinner
 import android.widget.LinearLayout
@@ -210,7 +214,11 @@ class MpvPlayerActivity : AppCompatActivity() {
     private var wasPlayingOnPause = false
     private var isStandaloneMode = false
     private var isTogetherStreamMode = false
+    private var exoMinimize: ImageButton? = null
     private var commentsPanel: PlayerCommentsView? = null
+
+    /** Fase 3: video diciutkan jadi bar 75dp (paritas mini player Wibuku). */
+    private var miniPlayerCollapsed = false
 
     private val watchRoomBridge = object : WatchRoomPlayerBridge {
         override fun isPlayerReady(): Boolean = this@MpvPlayerActivity::playerManager.isInitialized && playerManager.isInitialized
@@ -298,6 +306,7 @@ class MpvPlayerActivity : AppCompatActivity() {
         var targetStartPosition: Long? = null
         private const val MAX_PLAYER_ERROR_RETRIES = 1
         private const val MAX_TORRENT_ERROR_RETRIES = 4
+        private const val MINI_PLAYER_HEIGHT_DP = 75
         private val livePlayers = java.util.concurrent.atomic.AtomicInteger(0)
         private val SUBTITLE_LANGUAGES = arrayOf(
             "Albanian", "Arabic", "Bosnian", "Bulgarian", "Chinese", "Croatian", "Czech", "Danish", "Dutch", "English",
@@ -473,6 +482,8 @@ class MpvPlayerActivity : AppCompatActivity() {
         setupDisplayAndSettings()
         setupCommentsPanel()
         initEpisodeProgressAndLaunch()
+        // Setelah media dan episode siap, supaya bar mini tidak membaca state yang belum ada.
+        setupMiniPlayer()
         setupPrePlayGate()
     }
 
@@ -502,6 +513,7 @@ class MpvPlayerActivity : AppCompatActivity() {
         animeTitle = playerView.findViewById(R.id.exo_anime_title)
         episodeTitle = playerView.findViewById(R.id.exo_ep_sel)
         customCastButton = playerView.findViewById(R.id.exo_cast)
+        exoMinimize = playerView.findViewById(R.id.exo_minimize)
         playerView.controllerShowTimeoutMs = 5000
         exoSource.setOnClickListener { openStreamSelector() }
     }
@@ -555,6 +567,7 @@ class MpvPlayerActivity : AppCompatActivity() {
             discordManager.updatePresence(media, episode, mpv, isPlaying)
         }
         updatePipActions(isPlaying)
+        updateMiniPlayerPlayState()
     }
 
     private fun observeMpvCallbacks() {
@@ -751,6 +764,10 @@ class MpvPlayerActivity : AppCompatActivity() {
     }
 
     private fun setupOrientationTracking(savedInstanceState: Bundle?) {
+        if (savedInstanceState == null) {
+            // Paritas Wibuku: player selalu dibuka dalam potret; tombol rotasi tetap bisa ke lanskap.
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        }
         if (System.getInt(contentResolver, System.ACCELEROMETER_ROTATION, 0) != 1) {
             if (PrefManager.getVal(PrefName.RotationPlayer)) {
                 orientationListener = object : OrientationEventListener(this, SensorManager.SENSOR_DELAY_UI) {
@@ -798,6 +815,8 @@ class MpvPlayerActivity : AppCompatActivity() {
         playerView.findViewById<ImageButton>(R.id.exo_back).setOnClickListener {
             onBackPressedDispatcher.onBackPressed()
         }
+
+        exoMinimize?.setOnClickListener { setMiniPlayerCollapsed(true) }
 
         aniSkipManager.init()
 
@@ -1044,6 +1063,7 @@ class MpvPlayerActivity : AppCompatActivity() {
             if (currentEpisodeIndex in 0 until episodeTitleArr.size) {
                 episodeTitle.setSelection(currentEpisodeIndex)
             }
+            updateMiniPlayerMeta()
             playbackPosition = resolveEpisodeResumePosition(epKey, ep.number, currentPos)
             aniSkipManager.resetForNewEpisode()
             initPlayer()
@@ -1687,17 +1707,128 @@ class MpvPlayerActivity : AppCompatActivity() {
     /**
      * Fase 1: di potret video dipatok 16:9 di atas dan komentar mengisi sisa layar
      * (mengikuti layar stream Wibuku). Di lanskap atau PiP video kembali penuh.
+     *
+     * Fase 3: saat mini player aktif, video mengecil jadi bar 75dp selebar 16:9 di kiri
+     * dan metadata/aksi mengisi sisanya, seperti constraint set `end` Wibuku.
      */
     private fun applyPlayerLayout(showComments: Boolean) {
-        val lp = binding.playerView.layoutParams as LinearLayout.LayoutParams
-        if (showComments) {
-            lp.height = (resources.displayMetrics.widthPixels * 9f / 16f).toInt()
-            lp.weight = 0f
-        } else {
-            lp.height = 0
-            lp.weight = 1f
+        if (!showComments) miniPlayerCollapsed = false
+
+        val density = resources.displayMetrics.density
+        val miniHeight = (MINI_PLAYER_HEIGHT_DP * density).toInt()
+        val miniWidth = (miniHeight * 16f / 9f).toInt()
+
+        val stageLp = binding.playerStage.layoutParams as LinearLayout.LayoutParams
+        when {
+            !showComments -> {
+                stageLp.height = 0
+                stageLp.weight = 1f
+            }
+            miniPlayerCollapsed -> {
+                stageLp.height = miniHeight
+                stageLp.weight = 0f
+            }
+            else -> {
+                stageLp.height = (resources.displayMetrics.widthPixels * 9f / 16f).toInt()
+                stageLp.weight = 0f
+            }
         }
-        binding.playerView.layoutParams = lp
+        binding.playerStage.layoutParams = stageLp
+
+        val playerLp = binding.playerView.layoutParams as FrameLayout.LayoutParams
+        if (showComments && miniPlayerCollapsed) {
+            playerLp.width = miniWidth
+            playerLp.height = miniHeight
+            playerLp.gravity = Gravity.TOP or Gravity.START
+        } else {
+            playerLp.width = FrameLayout.LayoutParams.MATCH_PARENT
+            playerLp.height = FrameLayout.LayoutParams.MATCH_PARENT
+            playerLp.gravity = Gravity.CENTER
+        }
+        binding.playerView.layoutParams = playerLp
+
+        val collapsed = showComments && miniPlayerCollapsed
+        binding.playerMiniBar.isVisible = collapsed
+        // Konten bar digeser sejauh lebar video supaya thumbnail 16:9 di kiri tetap kelihatan.
+        val contentLp = binding.playerMiniContent.layoutParams as FrameLayout.LayoutParams
+        contentLp.setMarginStart(if (collapsed) miniWidth + (8 * density).toInt() else 0)
+        binding.playerMiniContent.layoutParams = contentLp
+        exoMinimize?.isVisible = showComments && !miniPlayerCollapsed
+    }
+
+    /** Fase 3: mini player potret ala Wibuku (bar 75dp + judul/episode + play/pause + tutup). */
+    private fun setupMiniPlayer() {
+        binding.playerMiniTitle.text = if (isMediaReady()) {
+            media.userPreferredName.ifBlank { media.mainName() }
+        } else {
+            ""
+        }
+        binding.playerMiniPlay.setOnClickListener { toggleMiniPlayerPlayback() }
+        binding.playerMiniClose.setOnClickListener { finish() }
+
+        val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+
+            override fun onSingleTapUp(e: MotionEvent): Boolean {
+                setMiniPlayerCollapsed(false)
+                return true
+            }
+
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                val startY = e1?.rawY ?: return false
+                val dragDown = e2.rawY - startY
+                if (velocityY > 0f && dragDown > 48 * resources.displayMetrics.density) {
+                    finish()
+                    return true
+                }
+                return false
+            }
+        })
+        binding.playerMiniBar.setOnTouchListener { view, event ->
+            val handled = detector.onTouchEvent(event)
+            if (event.actionMasked == MotionEvent.ACTION_UP) view.performClick()
+            handled
+        }
+
+        updateMiniPlayerMeta()
+    }
+
+    private fun updateMiniPlayerMeta() {
+        binding.playerMiniEpisode.text = "Episode $currentEpisodeNumber"
+        updateMiniPlayerPlayState()
+    }
+
+    /**
+     * `media` ada di companion dan bisa kosong kalau activity dibuka tanpa state pemutar.
+     * `initialized` di-set persis bersama `media`, jadi dipakai sebagai penanda siap pakai.
+     */
+    private fun isMediaReady(): Boolean = initialized
+
+    private fun updateMiniPlayerPlayState() {
+        if (!this::playerManager.isInitialized) return
+        val playing = playerManager.isInitialized && playerManager.mpvView.playWhenReady
+        binding.playerMiniPlay.setImageResource(
+            if (playing) R.drawable.ic_round_pause_24 else R.drawable.ic_round_play_arrow_24
+        )
+    }
+
+    private fun toggleMiniPlayerPlayback() {
+        if (!this::playerManager.isInitialized || !playerManager.isInitialized) return
+        if (playerManager.mpvView.playWhenReady) playerManager.pause() else playerManager.play()
+        updateMiniPlayerPlayState()
+    }
+
+    private fun setMiniPlayerCollapsed(collapsed: Boolean) {
+        if (!this::playerManager.isInitialized) return
+        if (resources.configuration.orientation != Configuration.ORIENTATION_PORTRAIT) return
+        if (commentsPanel == null || isInPipMode()) return
+        if (miniPlayerCollapsed == collapsed) return
+        miniPlayerCollapsed = collapsed
+        if (collapsed) {
+            playerView.hideController()
+            updateMiniPlayerMeta()
+        }
+        applyPlayerLayout(true)
     }
 
     /** Fase 2: layar pra-putar dengan countdown sebelum video diputar. */
