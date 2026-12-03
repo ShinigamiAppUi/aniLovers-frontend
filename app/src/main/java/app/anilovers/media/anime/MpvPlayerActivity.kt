@@ -1645,7 +1645,6 @@ class MpvPlayerActivity : AppCompatActivity() {
     /** Ganti kualitas/server tanpa keluar dari player; posisi tonton dipertahankan. */
     fun switchStream(serverName: String, videoIndex: Int) {
         if (!this::episode.isInitialized) return
-        val shouldResume = !playerManager.isInitialized || playerManager.mpvView.playWhenReady
         val resumePosition = if (playerManager.isInitialized) {
             playerManager.mpvView.currentPosition.value
         } else {
@@ -1655,14 +1654,8 @@ class MpvPlayerActivity : AppCompatActivity() {
         targetStartPosition = resumePosition
         episode.selectedExtractor = serverName
         episode.selectedVideo = videoIndex
-        val epKey = episodes.getEpisodeKey(episode.number) ?: episode.number
-        media.anime?.episodes?.get(epKey)?.let { stored ->
-            stored.selectedExtractor = serverName
-            stored.selectedVideo = videoIndex
-        }
         if (playerManager.isInitialized) releasePlayer()
         initPlayer()
-        if (shouldResume) playerManager.play()
     }
 
     private fun setupCommentsPanel() {
