@@ -13,52 +13,59 @@ import app.anilovers.snackString
  * Sebelumnya token yang sudah ditolak backend tetap dianggap login: Settings masih
  * menampilkan Logout padahal entitlements gagal, jadi premium hilang diam-diam.
  * Semua jalur yang memakai sesi sekarang lewat object ini.
+ *
+ * Logika state-nya ada di [AniloversSessionState] (tanpa Android, diuji di JVM);
+ * object ini hanya menyambungkannya ke prefs dan snackbar.
  */
 object AniloversSession {
 
+    private object PrefSessionStore : AniloversSessionStore {
+        override var token: String
+            get() = PrefManager.getVal<String>(PrefName.BackendSessionToken)
+            set(value) = PrefManager.setVal(PrefName.BackendSessionToken, value)
+
+        override var username: String
+            get() = PrefManager.getVal<String>(PrefName.BackendUsername)
+            set(value) = PrefManager.setVal(PrefName.BackendUsername, value)
+
+        override var expiresAt: Long
+            get() = PrefManager.getVal<Long>(PrefName.BackendSessionExpiresAt)
+            set(value) = PrefManager.setVal(PrefName.BackendSessionExpiresAt, value)
+
+        override var expiredNoticePending: Boolean
+            get() = PrefManager.getVal<Boolean>(PrefName.BackendSessionExpiredNotice)
+            set(value) = PrefManager.setVal(PrefName.BackendSessionExpiredNotice, value)
+    }
+
+    private val state = AniloversSessionState(PrefSessionStore)
+
     /**
      * Menyimpan hasil login. [expiresInSeconds] diambil dari respons backend
-     * (`expiresIn`, dalam detik). Bila backend tidak mengirimkannya, masa berlaku
+     * (`expiresIn`, dalam DETIK). Bila backend tidak mengirimkannya, masa berlaku
      * dibiarkan tidak diketahui (0) dan token baru dianggap mati saat backend
      * membalas 401.
      */
-    fun save(token: String, username: String, expiresInSeconds: Long?) {
-        PrefManager.setVal(PrefName.BackendSessionToken, token)
-        PrefManager.setVal(PrefName.BackendUsername, username)
-        PrefManager.setVal(PrefName.BackendSessionExpiresAt, expiresAtFrom(expiresInSeconds))
-        // Login baru membatalkan pemberitahuan sesi berakhir yang belum sempat tampil.
-        PrefManager.setVal(PrefName.BackendSessionExpiredNotice, false)
-    }
+    fun save(token: String, username: String, expiresInSeconds: Long?) =
+        state.save(token, username, expiresInSeconds)
 
-    private fun expiresAtFrom(expiresInSeconds: Long?): Long =
-        if (expiresInSeconds != null && expiresInSeconds > 0) {
-            System.currentTimeMillis() + expiresInSeconds * 1000L
-        } else {
-            0L
-        }
-
-    fun token(): String =
-        PrefManager.getVal<String>(PrefName.BackendSessionToken).trim()
+    fun token(): String = state.token()
 
     /** Epoch millis masa berlaku token; 0 berarti tidak diketahui. */
-    fun expiresAt(): Long =
-        PrefManager.getVal<Long>(PrefName.BackendSessionExpiresAt)
+    fun expiresAt(): Long = state.expiresAt()
 
     /** Token ada dan, bila masa berlakunya diketahui, belum lewat. Tidak mengubah state. */
-    fun isActive(now: Long = System.currentTimeMillis()): Boolean {
-        if (token().isBlank()) return false
-        val expiresAt = expiresAt()
-        return expiresAt <= 0L || now < expiresAt
-    }
+    fun isActive(now: Long = System.currentTimeMillis()): Boolean =
+        SessionRules.isAlive(token(), expiresAt(), now)
 
     /**
      * Cek sesi tanpa memanggil backend. Token yang sudah lewat masa berlakunya
      * dibersihkan di sini supaya UI tidak lagi menampilkan status login.
      */
     fun validate(): Boolean {
-        if (token().isBlank()) return false
-        if (isActive()) return true
-        endSession()
+        if (!state.hasToken()) return false
+        if (state.isActive()) return true
+        state.endExpired()
+        notifyExpiredOnce()
         return false
     }
 
@@ -69,17 +76,10 @@ object AniloversSession {
      * @return true bila memang ada sesi yang diakhiri.
      */
     fun onUnauthorized(): Boolean {
-        if (token().isBlank()) return false
-        endSession()
-        return true
-    }
-
-    private fun endSession() {
-        PrefManager.setVal(PrefName.BackendSessionToken, "")
-        PrefManager.setVal(PrefName.BackendUsername, "")
-        PrefManager.setVal(PrefName.BackendSessionExpiresAt, 0L)
-        PrefManager.setVal(PrefName.BackendSessionExpiredNotice, true)
+        if (!state.hasToken()) return false
+        state.endExpired()
         notifyExpiredOnce()
+        return true
     }
 
     /**
@@ -89,17 +89,13 @@ object AniloversSession {
      * di layar berikutnya.
      */
     fun notifyExpiredOnce() {
-        if (!PrefManager.getVal<Boolean>(PrefName.BackendSessionExpiredNotice)) return
+        if (!state.hasPendingExpiredNotice()) return
         if (App.currentActivity() == null) return
-        PrefManager.setVal(PrefName.BackendSessionExpiredNotice, false)
-        snackString(R.string.backend_session_expired)
+        if (state.consumeExpiredNotice()) {
+            snackString(R.string.backend_session_expired)
+        }
     }
 
     /** Logout lokal: bersihkan token, username, masa berlaku, dan pemberitahuan. */
-    fun logoutLocally() {
-        PrefManager.setVal(PrefName.BackendSessionToken, "")
-        PrefManager.setVal(PrefName.BackendUsername, "")
-        PrefManager.setVal(PrefName.BackendSessionExpiresAt, 0L)
-        PrefManager.setVal(PrefName.BackendSessionExpiredNotice, false)
-    }
+    fun logoutLocally() = state.logoutLocally()
 }

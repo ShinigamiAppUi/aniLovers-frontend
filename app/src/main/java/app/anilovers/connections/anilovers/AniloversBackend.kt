@@ -84,7 +84,14 @@ data class AniloversLogoutResponse(
     @SerializedName("loggedOut") val loggedOut: Boolean? = null
 )
 
-/** Response login Google backend. */
+/**
+ * Response login Google backend.
+ *
+ * [expiresIn] adalah sisa umur sesi dalam DETIK (backend: `int64(remaining.Seconds())`
+ * dari `expires_at` sesi), mis. 2592000 untuk 30 hari. Konversi ke epoch millis
+ * dilakukan [AniloversSession] lewat [SessionRules.expiresAtFromSeconds]; jangan
+ * memperlakukannya sebagai milidetik.
+ */
 data class AniloversLoginResponse(
     @SerializedName("sessionToken") val sessionToken: String? = null,
     @SerializedName("token") val token: String? = null,
@@ -224,7 +231,7 @@ object AniloversBackendClient {
                 // sekarang supaya UI tidak terus menampilkan status login. Endpoint
                 // /v1/auth/* dikecualikan karena 401 di sana adalah kegagalan login
                 // atau logout itu sendiri, bukan sesi yang kedaluwarsa.
-                if (response.code == 401 && !request.url.encodedPath.contains("/v1/auth/")) {
+                if (SessionRules.endsSessionOnUnauthorized(response.code, request.url.encodedPath)) {
                     AniloversSession.onUnauthorized()
                 }
                 response
