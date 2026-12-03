@@ -42,9 +42,14 @@ object AniloversAuth {
                 AniloversGoogleLoginRequest(idToken = idToken)
             )
             // Backend membalas envelope `{success, data}`, token ada di `data`.
-            val token = resp.data.resolvedToken
+            val data = resp.data
+            val token = data.resolvedToken
             if (token.isNullOrBlank()) false else {
                 PrefManager.setVal(PrefName.BackendSessionToken, token)
+                PrefManager.setVal(
+                    PrefName.BackendUsername,
+                    data.username?.trim().orEmpty().ifBlank { data.displayName?.trim().orEmpty() }
+                )
                 true
             }
         } catch (e: Exception) {
@@ -55,8 +60,13 @@ object AniloversAuth {
     fun isLoggedIn(): Boolean =
         PrefManager.getVal<String>(PrefName.BackendSessionToken).isNotBlank()
 
+    /** Username tersimpan dari respons login, kosong bila belum login. */
+    fun username(): String =
+        PrefManager.getVal<String>(PrefName.BackendUsername).trim()
+
     fun logout(context: Context) {
         PrefManager.setVal(PrefName.BackendSessionToken, "")
+        PrefManager.setVal(PrefName.BackendUsername, "")
         getClient(context)?.signOut()
     }
 }

@@ -70,6 +70,8 @@ enum class PrefName(val data: Pref) {
     // Token sesi backend (Bearer) untuk endpoint guarded; kosong berarti belum login.
     BackendSessionToken(Pref(Location.General, String::class, "")),
     BackendGoogleClientId(Pref(Location.General, String::class, "")),
+    // Username dari respons login backend, untuk status di Settings → Accounts.
+    BackendUsername(Pref(Location.General, String::class, "")),
     IncludeMangaList(Pref(Location.General, Boolean::class, true)),
     AdultOnly(Pref(Location.General, Boolean::class, false)),
     CommentsEnabled(Pref(Location.General, Int::class, 0)),

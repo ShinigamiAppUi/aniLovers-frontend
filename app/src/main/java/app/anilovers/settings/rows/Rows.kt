@@ -42,13 +42,16 @@ class Row(
     val label: CharSequence? = null,
     /** Second line read on every bind; after the kind's value, before [summary]. */
     val summaryText: (() -> CharSequence?)? = null,
+    /** Title read on every bind, for rows whose label follows state (login/logout). Wins over [label]. */
+    val labelText: ((Context) -> CharSequence?)? = null,
 )
 
 /** Rows under one header; [title] 0 (and no [label]) draws no header. */
 class Section(@StringRes val title: Int, val rows: List<Row>, val label: CharSequence? = null)
 
-/** The row's title, from [Row.label] or its string resource. */
-fun Row.titleText(context: Context): CharSequence = label ?: context.getString(title)
+/** The row's title, from [Row.labelText], [Row.label] or its string resource. */
+fun Row.titleText(context: Context): CharSequence =
+    labelText?.invoke(context) ?: label ?: context.getString(title)
 
 sealed interface Kind {
     /** Current value shown as the second line, or null to show [Row.summary]. [context] is the host activity. */
@@ -335,11 +338,13 @@ fun actionRow(
     keys: List<PrefName> = emptyList(),
     extra: ((SettingsHost, ViewGroup) -> Unit)? = null,
     onLongClick: ((SettingsHost) -> Unit)? = null,
+    summaryText: (() -> CharSequence?)? = null,
+    labelText: ((Context) -> CharSequence?)? = null,
     onClick: ((SettingsHost, RowView) -> Unit)?,
 ) = Row(
     id = id, title = title, summary = summary, icon = icon, advanced = advanced,
     visible = visible, enabled = enabled, keywords = keywords, keys = keys, extra = extra,
-    onLongClick = onLongClick,
+    onLongClick = onLongClick, summaryText = summaryText, labelText = labelText,
     kind = Kind.Action(current = current, opensScreen = opensScreen, onClick = onClick),
 )
 

@@ -85,6 +85,7 @@ data class AniloversLoginResponse(
     @SerializedName("token") val token: String? = null,
     @SerializedName("userId") val userId: String? = null,
     @SerializedName("username") val username: String? = null,
+    @SerializedName("displayName") val displayName: String? = null,
     @SerializedName("expiresIn") val expiresIn: Long? = null
 ) {
     val resolvedToken: String?

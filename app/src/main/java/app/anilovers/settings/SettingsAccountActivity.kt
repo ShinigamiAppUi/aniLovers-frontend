@@ -24,6 +24,7 @@ import app.anilovers.connections.mangabaka.MangaBaka
 import app.anilovers.currContext
 import app.anilovers.databinding.ItemSettingsAccountsBinding
 import app.anilovers.loadImage
+import app.anilovers.media.anime.PrePlayGateRemote
 import app.anilovers.openLinkInBrowser
 import app.anilovers.others.CustomBottomDialog
 import app.anilovers.settings.rows.Kind
@@ -58,6 +59,7 @@ class SettingsAccountActivity : SettingsScreenActivity() {
             if (ok) {
                 snackString("Login anilovers berhasil")
                 reloadAccountsCard?.invoke()
+                refresh()
             } else {
                 snackString("Login anilovers gagal")
             }
@@ -376,9 +378,22 @@ object AccountsScreen : SettingsScreen("accounts", R.string.accounts, R.drawable
                 keywords = listOf(R.string.accounts_keywords)) { host, view ->
                 (host.activity as SettingsAccountActivity).bindAccounts(ItemSettingsAccountsBinding.bind(view))
             },
-            actionRow("anilovers_google_login", R.string.login, R.string.login, R.drawable.ic_round_person_24,
+            // Login khusus anilovers (Google). Saat sudah login baris ini menampilkan
+            // username dan berubah menjadi aksi Logout.
+            actionRow("anilovers_google_login", R.string.login, icon = R.drawable.ic_round_person_24,
+                labelText = { c ->
+                    c.getString(if (AniloversAuth.isLoggedIn()) R.string.logout else R.string.login)
+                },
+                summaryText = { AniloversAuth.username().ifBlank { null } },
                 onClick = { host, _ ->
-                    (host.activity as SettingsAccountActivity).launchAniloversSignIn()
+                    if (AniloversAuth.isLoggedIn()) {
+                        AniloversAuth.logout(host.activity)
+                        PrePlayGateRemote.isPremium = false
+                        snackString("Logout anilovers berhasil")
+                        host.refresh()
+                    } else {
+                        (host.activity as SettingsAccountActivity).launchAniloversSignIn()
+                    }
                 }),
         )),
         // Signed out, every row in this section is hidden, so ScreenItems drops the heading too.
