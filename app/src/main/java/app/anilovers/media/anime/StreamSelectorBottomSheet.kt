@@ -3,7 +3,6 @@ package app.anilovers.media.anime
 import android.content.Context
 import android.graphics.Typeface
 import android.os.Bundle
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -15,11 +14,10 @@ import app.anilovers.parsers.VideoExtractor
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
 /**
- * Fase 1: pilihan kualitas dari dalam player.
+ * Fase 1: sheet "Kualitas" di dalam player (gaya Wibuku).
  *
- * Mengikuti bottom sheet "Kualitas" di aplikasi Wibuku: judul, lalu baris kualitas
- * (judul + deskripsi singkat, yang aktif bertanda centang). Server dipilih otomatis
- * saat episode dibuka; "Ganti server anime" membuka dialog sumber lama.
+ * Server terbaik dipilih otomatis saat episode dibuka; sheet ini hanya untuk
+ * mengganti kualitas/server tanpa keluar dari player.
  */
 class StreamSelectorBottomSheet : BottomSheetDialogFragment() {
 
@@ -35,49 +33,38 @@ class StreamSelectorBottomSheet : BottomSheetDialogFragment() {
         savedInstanceState: Bundle?
     ): View {
         val ctx = requireContext()
-        val density = resources.displayMetrics.density
-
-        fun dp(value: Int) = (value * density).toInt()
-
         val content = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(8), dp(16), dp(24))
         }
 
-        content.addView(TextView(ctx).apply {
-            text = "Kualitas"
-            textSize = 18f
-            setTypeface(typeface, Typeface.BOLD)
-        })
+        content.addView(text(ctx, "Kualitas", 18f, bold = true))
 
-        content.addView(TextView(ctx).apply {
-            text = "Pilih kualitas video. Bisa diganti kapan saja tanpa keluar dari player."
-            textSize = 12f
-            alpha = 0.7f
-            setPadding(0, dp(4), 0, dp(8))
-        })
+        val subtitle = text(
+            ctx,
+            "Pilih kualitas video. Bisa diganti kapan saja tanpa keluar dari player.",
+            12f
+        )
+        subtitle.setPadding(0, dp(4), 0, dp(8))
+        content.addView(subtitle)
 
         val servers = videoExtractors.filter { it.videos.isNotEmpty() }
         if (servers.isEmpty()) {
-            content.addView(option(ctx, "Belum ada server untuk episode ini", null, false, null))
+            content.addView(text(ctx, "Belum ada server untuk episode ini", 14f))
         }
 
         servers.forEach { extractor ->
             val serverName = extractor.server.name
-            val isActiveServer = serverName.equals(currentServer, ignoreCase = true)
+            val activeServer = serverName.equals(currentServer, ignoreCase = true)
 
-            content.addView(TextView(ctx).apply {
-                text = if (isActiveServer) "Server: $serverName · aktif" else "Server: $serverName"
-                textSize = 12f
-                setTypeface(typeface, Typeface.BOLD)
-                alpha = if (isActiveServer) 1f else 0.7f
-                setPadding(0, dp(14), 0, dp(2))
-            })
+            val header = text(ctx, "Server: $serverName", 12f, bold = activeServer)
+            header.setPadding(0, dp(14), 0, dp(2))
+            content.addView(header)
 
             extractor.videos.forEachIndexed { index, video ->
-                val active = isActiveServer && index == currentVideo
+                val active = activeServer && index == currentVideo
                 content.addView(
-                    option(ctx, qualityTitle(video), qualityHint(video), active) {
+                    qualityRow(ctx, video, active) {
                         onStreamSelected?.invoke(serverName, index)
                         dismissAllowingStateLoss()
                     }
@@ -85,66 +72,42 @@ class StreamSelectorBottomSheet : BottomSheetDialogFragment() {
             }
         }
 
-        content.addView(TextView(ctx).apply {
-            text = "Ganti server anime…"
-            textSize = 14f
-            setPadding(dp(4), dp(18), dp(4), dp(8))
-            isClickable = true
-            setOnClickListener {
-                dismissAllowingStateLoss()
-                onOpenServerSelector?.invoke()
-            }
-        })
+        val changeServer = text(ctx, "Ganti server anime…", 14f)
+        changeServer.setPadding(dp(4), dp(18), dp(4), dp(8))
+        changeServer.setOnClickListener {
+            dismissAllowingStateLoss()
+            onOpenServerSelector?.invoke()
+        }
+        content.addView(changeServer)
 
         return ScrollView(ctx).apply { addView(content) }
     }
 
-    private fun option(
-        ctx: Context,
-        title: String,
-        subtitle: String?,
-        active: Boolean,
-        onClick: (() -> Unit)?
-    ): View {
-        val density = resources.displayMetrics.density
-
-        fun dp(value: Int) = (value * density).toInt()
-
-        val row = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+    private fun qualityRow(ctx: Context, video: Video, active: Boolean, onClick: () -> Unit): View {
+        val title = (if (active) "✓ " else "• ") + qualityTitle(video)
+        val column = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
             setPadding(dp(4), dp(12), dp(4), dp(12))
-            isClickable = onClick != null
-            if (onClick != null) setOnClickListener { onClick.invoke() }
+            setOnClickListener { onClick() }
         }
-
-        row.addView(TextView(ctx).apply {
-            text = if (active) "✓" else "•"
-            textSize = 16f
-            setPadding(0, 0, dp(12), 0)
-            alpha = if (active) 1f else 0.6f
-        })
-
-        val column = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        column.addView(TextView(ctx).apply {
-            text = title
-            textSize = 15f
-            setTypeface(typeface, if (active) Typeface.BOLD else Typeface.NORMAL)
-        })
-        subtitle?.let { hint ->
-            column.addView(TextView(ctx).apply {
-                text = hint
-                textSize = 12f
-                alpha = 0.65f
-                setPadding(0, dp(2), 0, 0)
-            })
+        column.addView(text(ctx, title, 15f, bold = active))
+        qualityHint(video)?.let { hint ->
+            val hintView = text(ctx, hint, 12f)
+            hintView.setPadding(0, dp(2), 0, 0)
+            column.addView(hintView)
         }
-        row.addView(
-            column,
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        )
-        return row
+        return column
     }
+
+    private fun text(ctx: Context, value: String, size: Float, bold: Boolean = false): TextView =
+        TextView(ctx).apply {
+            text = value
+            textSize = size
+            alpha = if (bold) 1f else 0.7f
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+        }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     private fun qualityTitle(video: Video): String {
         val quality = video.quality
