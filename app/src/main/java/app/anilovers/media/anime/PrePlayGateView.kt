@@ -22,8 +22,8 @@ import app.anilovers.R
  */
 object PrePlayGateConfig {
 
-    /** Durasi total layar pra-putar (detik). */
-    const val TOTAL_SECONDS = 10
+    /** Durasi total layar pra-putar (detik). Wibuku default house ad = 90 detik. */
+    const val TOTAL_SECONDS = 90
 
     /** Tombol "Lewati" baru aktif setelah N detik ini. */
     const val SKIP_AFTER_SECONDS = 5
