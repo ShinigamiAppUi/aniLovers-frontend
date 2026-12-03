@@ -56,7 +56,7 @@ class SettingsAccountActivity : SettingsScreenActivity() {
             }
             val ok = AniloversAuth.handleSignInResult(account)
             if (ok) {
-                snackString(getString(R.string.login)) // placeholder success
+                snackString("Login anilovers berhasil")
                 reloadAccountsCard?.invoke()
             } else {
                 snackString("Login anilovers gagal")
