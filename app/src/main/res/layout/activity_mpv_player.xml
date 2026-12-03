@@ -73,6 +73,7 @@
                     android:layout_width="42dp"
                     android:layout_height="42dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/player_mini_play_pause"
                     android:src="@drawable/ic_round_pause_24"
                     app:tint="?attr/colorOnSurface" />
 
@@ -81,6 +82,7 @@
                     android:layout_width="42dp"
                     android:layout_height="42dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/player_mini_close"
                     android:src="@drawable/ic_round_close_24"
                     app:tint="?attr/colorOnSurface" />
             </LinearLayout>

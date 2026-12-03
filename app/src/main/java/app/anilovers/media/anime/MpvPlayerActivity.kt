@@ -220,6 +220,13 @@ class MpvPlayerActivity : AppCompatActivity() {
     /** Fase 3: video diciutkan jadi bar 75dp (paritas mini player Wibuku). */
     private var miniPlayerCollapsed = false
 
+    /**
+     * Fase 2: selama gate countdown berjalan, playback ditahan.
+     * `loadMedia` men-set playWhenReady = true, jadi pause sekali di awal tidak cukup:
+     * semua jalur play (autoplay load, PiP, watch room, settings) harus dicek ke flag ini.
+     */
+    private var gatePending = true
+
     private val watchRoomBridge = object : WatchRoomPlayerBridge {
         override fun isPlayerReady(): Boolean = this@MpvPlayerActivity::playerManager.isInitialized && playerManager.isInitialized
         override fun getCurrentPositionMs(): Long = if (isPlayerReady()) playerManager.mpvView.currentPosition.value else 0L
@@ -580,6 +587,11 @@ class MpvPlayerActivity : AppCompatActivity() {
             mpv.playbackState.collectLatest { state ->
                 when (state) {
                     PlaybackState.PLAYING -> {
+                        if (gatePending) {
+                            // Autoplay dari loadMedia tetap menyalakan playback; tahan sampai gate selesai.
+                            playerManager.pause()
+                            return@collectLatest
+                        }
                         isBuffering = false
                         updatePlayingUi(true)
                         val dur = mpv.duration.value
@@ -649,6 +661,8 @@ class MpvPlayerActivity : AppCompatActivity() {
 
     private fun handleFileLoaded() {
         val mpv = playerManager.mpvView
+        // Gate masih menghitung: jangan biarkan file yang selesai dimuat langsung berbunyi.
+        if (gatePending) playerManager.pause()
         val duration = mpv.duration.value
         val selEp = media.anime?.selectedEpisode
         if (!isStandaloneMode && selEp != null && duration > 0L) {
@@ -768,7 +782,10 @@ class MpvPlayerActivity : AppCompatActivity() {
             // Paritas Wibuku: player selalu dibuka dalam potret; tombol rotasi tetap bisa ke lanskap.
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
         }
-        if (System.getInt(contentResolver, System.ACCELEROMETER_ROTATION, 0) != 1) {
+        // Auto-rotate aktif: sensor sudah mengurus orientasi, jadi listener tidak dipasang.
+        // Tombol rotasi tetap harus berfungsi, karena layar dipatok potret di atas.
+        val autoRotateEnabled = System.getInt(contentResolver, System.ACCELEROMETER_ROTATION, 0) == 1
+        if (!autoRotateEnabled) {
             if (PrefManager.getVal(PrefName.RotationPlayer)) {
                 orientationListener = object : OrientationEventListener(this, SensorManager.SENSOR_DELAY_UI) {
                     override fun onOrientationChanged(orientation: Int) {
@@ -797,9 +814,23 @@ class MpvPlayerActivity : AppCompatActivity() {
                 orientationListener?.enable()
             }
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            exoRotate.setOnClickListener {
+        } else {
+            // Tanpa listener orientasi tombol tidak pernah ditampilkan, padahal layar terkunci potret.
+            exoRotate.isVisible = true
+        }
+
+        exoRotate.setOnClickListener { button ->
+            if (autoRotateEnabled) {
+                val toLandscape = resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+                requestedOrientation = if (toLandscape) {
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                }
+                // Tombol dibiarkan tampil supaya user bisa kembali ke potret.
+            } else {
                 requestedOrientation = rotation
-                it.visibility = View.GONE
+                button.isVisible = false
             }
         }
 
@@ -1835,6 +1866,7 @@ class MpvPlayerActivity : AppCompatActivity() {
     private fun setupPrePlayGate() {
         if (playerManager.isInitialized) playerManager.pause()
         binding.prePlayGate.start {
+            gatePending = false
             if (playerManager.isInitialized) playerManager.play()
         }
     }
