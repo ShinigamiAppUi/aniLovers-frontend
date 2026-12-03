@@ -2,6 +2,7 @@ package app.anilovers.settings
 
 import android.content.Intent
 import android.content.res.ColorStateList
+import androidx.activity.result.contract.ActivityResultContracts
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.TextView
@@ -12,6 +13,9 @@ import androidx.lifecycle.lifecycleScope
 import app.anilovers.R
 import app.anilovers.getThemeColor
 import app.anilovers.connections.anilist.Anilist
+import app.anilovers.connections.anilovers.AniloversAuth
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.common.api.ApiException
 import app.anilovers.connections.comick.Comick
 import app.anilovers.connections.discord.Discord
 import app.anilovers.connections.discord.RPCManager
@@ -41,6 +45,38 @@ import kotlinx.coroutines.launch
 class SettingsAccountActivity : SettingsScreenActivity() {
     override val screen get() = AccountsScreen
     private var reloadAccountsCard: (() -> Unit)? = null
+
+    private val aniloversSignInLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+        lifecycleScope.launch {
+            val account = try {
+                task.getResult(ApiException::class.java)
+            } catch (e: Exception) {
+                null
+            }
+            val ok = AniloversAuth.handleSignInResult(account)
+            if (ok) {
+                snackString(getString(R.string.login)) // placeholder success
+                reloadAccountsCard?.invoke()
+            } else {
+                snackString("Login anilovers gagal")
+            }
+        }
+    }
+
+    fun launchAniloversSignIn() {
+        val clientId = AniloversAuth.webClientId(this)
+        if (clientId.isBlank()) {
+            snackString("Google client ID belum diisi (Settings → Backend Google Client ID)")
+            return
+        }
+        val intent = AniloversAuth.getSignInIntent(this)
+        if (intent == null) {
+            snackString("Gagal membuat intent Google Sign-In")
+            return
+        }
+        aniloversSignInLauncher.launch(intent)
+    }
 
     /** On after a logout: back then restarts the main screen. */
     private val restartMainActivity = object : OnBackPressedCallback(false) {
@@ -340,6 +376,10 @@ object AccountsScreen : SettingsScreen("accounts", R.string.accounts, R.drawable
                 keywords = listOf(R.string.accounts_keywords)) { host, view ->
                 (host.activity as SettingsAccountActivity).bindAccounts(ItemSettingsAccountsBinding.bind(view))
             },
+            actionRow("anilovers_google_login", R.string.login, R.string.login, R.drawable.ic_round_person_24,
+                onClick = { host, _ ->
+                    (host.activity as SettingsAccountActivity).launchAniloversSignIn()
+                }),
         )),
         // Signed out, every row in this section is hidden, so ScreenItems drops the heading too.
         Section(R.string.settings_section_preferences, listOf(
