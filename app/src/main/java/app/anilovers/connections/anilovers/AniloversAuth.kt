@@ -90,7 +90,11 @@ object AniloversAuth {
         AniloversLogout.run(
             hasSession = isLoggedIn(),
             logoutRemote = { AniloversBackendClient.api.logout() },
-            clearLocal = { AniloversSession.logoutLocally() }
+            clearLocal = {
+                AniloversSession.logoutLocally()
+                // Premium cache milik sesi ini; jangan sampai dipakai sesi berikutnya.
+                PremiumCache.clear()
+            }
         )
         getClient(context)?.signOut()
     }

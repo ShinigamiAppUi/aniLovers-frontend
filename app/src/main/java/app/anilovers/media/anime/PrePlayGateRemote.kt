@@ -2,6 +2,7 @@ package app.anilovers.media.anime
 
 import app.anilovers.connections.anilovers.AniloversBackendClient
 import app.anilovers.connections.anilovers.AniloversSession
+import app.anilovers.connections.anilovers.PremiumCache
 
 /**
  * Pengambil status premium dan konfigurasi gate dari backend.
@@ -10,6 +11,10 @@ import app.anilovers.connections.anilovers.AniloversSession
  * tersedia), nilai fallback (non-premium, 90/5) tetap dipakai sehingga gate tetap
  * berfungsi. Status premium hanya bisa terdeteksi bila ada sesi backend yang masih
  * berlaku (lihat [AniloversSession]).
+ *
+ * Hasil entitlement yang sukses disimpan [PremiumCache] selama beberapa hari, jadi
+ * gangguan jaringan sesaat tidak membuat pengguna premium melihat gate. Cache tetap
+ * dibuang saat backend menyatakan sesi mati (401) atau pengguna logout.
  */
 object PrePlayGateRemote {
 
@@ -20,16 +25,29 @@ object PrePlayGateRemote {
         // 1. Status premium via entitlements backend, hanya bila sesi masih berlaku.
         //    validate() membersihkan token yang sudah kedaluwarsa secara lokal.
         if (!AniloversSession.validate()) {
+            // Tanpa sesi, cache premium lama tidak boleh dipakai (mis. setelah logout
+            // atau token kedaluwarsa).
             isPremium = false
+            PremiumCache.clear()
         } else {
             runCatching {
                 val ent = AniloversBackendClient.api
                     .getMyEntitlements("Bearer ${AniloversSession.token()}").data
-                isPremium = ent.noAds == true || ent.isVipActive == true
+                val premium = ent.noAds == true || ent.isVipActive == true
+                isPremium = premium
+                // Backend otoritatif: simpan hasilnya, atau buang cache bila premium
+                // sudah tidak aktif.
+                PremiumCache.save(premium)
             }.onFailure {
                 // Bisa jadi backend menolak token (401): interceptor sudah menghapus
-                // sesi, jadi premium tidak boleh tertinggal true dari refresh sebelumnya.
-                if (!AniloversSession.isActive()) isPremium = false
+                // sesi. Hanya gangguan jaringan dengan sesi yang masih hidup yang boleh
+                // memakai cache terakhir.
+                if (AniloversSession.isActive()) {
+                    isPremium = PremiumCache.isUsable()
+                } else {
+                    isPremium = false
+                    PremiumCache.clear()
+                }
             }
         }
 

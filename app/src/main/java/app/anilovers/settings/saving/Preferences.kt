@@ -79,6 +79,11 @@ enum class PrefName(val data: Pref) {
     BackendSessionExpiresAt(Pref(Location.General, Long::class, 0L)),
     // Penanda sesi berakhir (401/kedaluwarsa) yang belum diberitahukan ke pengguna.
     BackendSessionExpiredNotice(Pref(Location.General, Boolean::class, false)),
+    // Entitlement premium terakhir dari backend, dipakai saat backend tidak bisa
+    // dihubungi supaya bypass gate tidak hilang karena gangguan jaringan sesaat.
+    BackendPremiumCached(Pref(Location.General, Boolean::class, false)),
+    // Batas masa berlaku cache premium (epoch millis); 0 berarti tidak ada cache.
+    BackendPremiumCachedUntil(Pref(Location.General, Long::class, 0L)),
     IncludeMangaList(Pref(Location.General, Boolean::class, true)),
     AdultOnly(Pref(Location.General, Boolean::class, false)),
     CommentsEnabled(Pref(Location.General, Int::class, 0)),
