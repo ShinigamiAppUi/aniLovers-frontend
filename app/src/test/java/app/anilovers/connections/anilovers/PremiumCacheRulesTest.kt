@@ -45,6 +45,30 @@ class PremiumCacheRulesTest {
     }
 
     @Test
+    fun `cache akun lain diabaikan meski masih berlaku`() {
+        val until = PremiumCacheRules.validUntil(now)
+
+        assertFalse(
+            PremiumCacheRules.isUsable(true, until, now, "alice", "bob")
+        )
+        assertFalse(
+            PremiumCacheRules.isUsable(true, until, now, "", "bob")
+        )
+        assertFalse(
+            PremiumCacheRules.isUsable(true, until, now, "alice", "")
+        )
+    }
+
+    @Test
+    fun `cache akun yang sama masih dipakai`() {
+        val until = PremiumCacheRules.validUntil(now)
+
+        assertTrue(
+            PremiumCacheRules.isUsable(true, until, now, "alice", "alice")
+        )
+    }
+
+    @Test
     fun `ttl nol atau negatif tidak menghasilkan cache yang hidup`() {
         assertEquals(now, PremiumCacheRules.validUntil(now, ttlMillis = 0L))
         assertEquals(now, PremiumCacheRules.validUntil(now, ttlMillis = -1000L))

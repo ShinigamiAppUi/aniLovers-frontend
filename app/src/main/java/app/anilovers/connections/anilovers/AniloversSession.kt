@@ -50,6 +50,9 @@ object AniloversSession {
 
     fun token(): String = state.token()
 
+    /** Username tersimpan dari respons login; kosong bila belum login. */
+    fun username(): String = state.username()
+
     /** Epoch millis masa berlaku token; 0 berarti tidak diketahui. */
     fun expiresAt(): Long = state.expiresAt()
 

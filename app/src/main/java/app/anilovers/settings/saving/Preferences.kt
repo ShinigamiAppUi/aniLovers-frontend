@@ -84,6 +84,9 @@ enum class PrefName(val data: Pref) {
     BackendPremiumCached(Pref(Location.General, Boolean::class, false)),
     // Batas masa berlaku cache premium (epoch millis); 0 berarti tidak ada cache.
     BackendPremiumCachedUntil(Pref(Location.General, Long::class, 0L)),
+    // Identitas sesi (userId/username login) pemilik cache premium terakhir;
+    // kosong berarti tidak ada cache yang valid.
+    BackendPremiumCachedIdentity(Pref(Location.General, String::class, "")),
     IncludeMangaList(Pref(Location.General, Boolean::class, true)),
     AdultOnly(Pref(Location.General, Boolean::class, false)),
     CommentsEnabled(Pref(Location.General, Int::class, 0)),

@@ -35,15 +35,15 @@ object PrePlayGateRemote {
                     .getMyEntitlements("Bearer ${AniloversSession.token()}").data
                 val premium = ent.noAds == true || ent.isVipActive == true
                 isPremium = premium
-                // Backend otoritatif: simpan hasilnya, atau buang cache bila premium
-                // sudah tidak aktif.
-                PremiumCache.save(premium)
+                // Backend otoritatif: simpan hasilnya, diikat ke sesi yang sedang
+                // aktif, atau buang cache bila premium sudah tidak aktif.
+                PremiumCache.save(premium, AniloversSession.username())
             }.onFailure {
                 // Bisa jadi backend menolak token (401): interceptor sudah menghapus
                 // sesi. Hanya gangguan jaringan dengan sesi yang masih hidup yang boleh
                 // memakai cache terakhir.
                 if (AniloversSession.isActive()) {
-                    isPremium = PremiumCache.isUsable()
+                    isPremium = PremiumCache.isUsable(AniloversSession.username())
                 } else {
                     isPremium = false
                     PremiumCache.clear()
