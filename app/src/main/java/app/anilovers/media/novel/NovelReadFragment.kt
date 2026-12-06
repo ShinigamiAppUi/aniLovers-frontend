@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -23,6 +24,7 @@ import app.anilovers.parsers.novel.ConfigurableNovelSource
 import app.anilovers.parsers.novel.NovelExtension
 import app.anilovers.settings.extensionprefs.NovelSourcePreferencesFragment
 import app.anilovers.util.customAlertDialog
+import androidx.documentfile.provider.DocumentFile
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
@@ -48,7 +50,9 @@ import app.anilovers.setBaseline
 import app.anilovers.toPx
 import app.anilovers.media.setupMediaScrollTop
 import app.anilovers.isOnline
+import app.anilovers.parsers.BackendNovelParser
 import app.anilovers.parsers.ShowResponse
+import app.anilovers.parsers.novel.LnReaderNovelParser
 import app.anilovers.settings.saving.PrefManager
 import app.anilovers.settings.saving.PrefName
 import app.anilovers.snackString
@@ -105,7 +109,9 @@ class NovelReadFragment : Fragment(),
                     snackString(getString(R.string.download_wifi_only_warning))
                     return
                 }
-                val parser = model.novelSources[source] as? app.anilovers.parsers.novel.LnReaderNovelParser
+                // Sumber tempat chapter dipilih menentukan cara mengambil teksnya:
+                // plugin LnReader lewat JS, source backend lewat endpoint chapter.
+                val activeParser = model.novelSources[source]
                 val downloadTask = NovelDownloaderService.DownloadTask(
                     title = media.mainName(),
                     chapter = novelDownloadPackage.novelName,
@@ -114,7 +120,8 @@ class NovelReadFragment : Fragment(),
                     sourceMedia = media,
                     coverUrl = novelDownloadPackage.coverUrl,
                     retries = 2,
-                    lnReaderParser = parser
+                    lnReaderParser = activeParser as? LnReaderNovelParser,
+                    backendNovelParser = activeParser as? BackendNovelParser
                 )
 
                 NovelServiceDataSingleton.downloadQueue.offer(downloadTask)
@@ -137,10 +144,21 @@ class NovelReadFragment : Fragment(),
         }
     }
 
-    private fun hasEpubOrZipFiles(dir: androidx.documentfile.provider.DocumentFile): Boolean {
-        return dir.listFiles().any {
-            it.isFile && (it.name?.endsWith(".epub", ignoreCase = true) == true || it.type == "application/epub+zip")
+    /** Berkas EPUB di dalam folder satu chapter: 0.epub atau nama lain. */
+    private fun findEpubFile(dir: DocumentFile): DocumentFile? =
+        dir.findFile("0.epub") ?: dir.listFiles().firstOrNull {
+            it.isFile && (it.name?.endsWith(".epub", ignoreCase = true) == true ||
+                    it.type == "application/epub+zip")
         }
+
+    /** EPUB chapter ini bila sudah diunduh, dicari di folder unduhan novelnya. */
+    private fun findDownloadedEpub(novel: ShowResponse): DocumentFile? {
+        val ctx = context ?: return null
+        val titleToSearch = novel.extra?.get("title") ?: media.mainName()
+        val dir = DownloadsManager.findSubDirectory(
+            ctx, MediaType.NOVEL, titleToSearch, novel.name
+        ) ?: return null
+        return findEpubFile(dir)
     }
 
     override fun downloadedCheckWithStart(novel: ShowResponse): Boolean {
@@ -155,7 +173,7 @@ class NovelReadFragment : Fragment(),
         ) ?: return false
 
         return try {
-            if (hasEpubOrZipFiles(dir)) return true
+            if (findEpubFile(dir) != null) return true
             val downloadsManager = Injekt.get<DownloadsManager>()
             findMatchingDownloadedType(downloadsManager, novel) != null
         } catch (e: Exception) {
@@ -181,20 +199,6 @@ class NovelReadFragment : Fragment(),
         }
     }
 
-    private fun hasEpubFilesOnDisk(novel: ShowResponse): Boolean {
-        val titleToSearch = novel.extra?.get("title") ?: media.mainName()
-        val dir = DownloadsManager.findSubDirectory(
-            context ?: currContext()!!,
-            MediaType.NOVEL,
-            titleToSearch,
-            novel.name
-        ) ?: return false
-
-        return dir.findFile("0.epub") != null || dir.listFiles().any {
-            it.isFile && it.name?.endsWith(".epub", ignoreCase = true) == true
-        }
-    }
-
     override fun downloadedCheck(novel: ShowResponse): Boolean {
         if (media.format == "LOCAL" || media.format == "LOCAL_NOVEL" ||
             novel.link.startsWith("content://") || novel.link.startsWith("file://")
@@ -203,7 +207,7 @@ class NovelReadFragment : Fragment(),
         val downloadsManager = Injekt.get<DownloadsManager>()
         if (findMatchingDownloadedType(downloadsManager, novel) != null) return true
 
-        return hasEpubFilesOnDisk(novel)
+        return findDownloadedEpub(novel) != null
     }
 
     override fun deleteDownload(novel: ShowResponse) {
@@ -255,46 +259,73 @@ class NovelReadFragment : Fragment(),
     }
 
     fun onNovelClick(novel: ShowResponse) {
-        val isLnReader = source in 0 until model.novelSources.names.size
-                && model.novelSources[source] is app.anilovers.parsers.novel.LnReaderNovelParser
-
-        if (isLnReader) {
-            val position = currentChapterResponses?.indexOf(novel) ?: 0
-            val intent = Intent(requireContext(), NovelReaderActivity::class.java).apply {
-                putExtra("media", media)
-                putExtra("novel_title", novel.name)
-                putExtra("chapter_index", position)
-                putExtra("chapter_responses", ArrayList(currentChapterResponses ?: emptyList()))
-                putExtra("source_index", source)
-            }
-            startActivity(intent)
+        val activeParser = if (source in 0 until model.novelSources.names.size) {
+            model.novelSources[source]
         } else {
-            val intent = Intent(requireContext(), NovelReaderActivity::class.java).apply {
-                val extras = Bundle().apply {
-                    putSerializable("media", media)
-                    putString("novel_title", novel.name)
-                    putString("novel_link", novel.link)
-                    putString("novel_cover", novel.coverUrl.url)
-                    putSerializable("novel_headers", novel.coverUrl.headers as java.io.Serializable)
-                    putInt("source_index", source)
-                    putString("actual_novel_title", novel.name)
-                    putInt("user_progress", media.userProgress ?: 0)
+            null
+        }
+
+        when {
+            activeParser is LnReaderNovelParser -> {
+                val position = currentChapterResponses?.indexOf(novel) ?: 0
+                val intent = Intent(requireContext(), NovelReaderActivity::class.java).apply {
+                    putExtra("media", media)
+                    putExtra("novel_title", novel.name)
+                    putExtra("chapter_index", position)
+                    putExtra("chapter_responses", ArrayList(currentChapterResponses ?: emptyList()))
+                    putExtra("source_index", source)
                 }
-                putExtras(extras)
+                startActivity(intent)
             }
-            startActivity(intent)
+            // Chapter backend hanya berisi markdown; reader hanya bisa membuka
+            // EPUB, jadi tap chapter diarahkan ke unduhan, bukan reader kosong.
+            activeParser is BackendNovelParser -> openBackendChapter(novel)
+            novel.link.startsWith("content://") || novel.link.startsWith("file://") ->
+                openEpub(Uri.parse(novel.link))
+            else -> {
+                val intent = Intent(requireContext(), NovelReaderActivity::class.java).apply {
+                    val extras = Bundle().apply {
+                        putSerializable("media", media)
+                        putString("novel_title", novel.name)
+                        putString("novel_link", novel.link)
+                        putString("novel_cover", novel.coverUrl.url)
+                        putSerializable("novel_headers", novel.coverUrl.headers as java.io.Serializable)
+                        putInt("source_index", source)
+                        putString("actual_novel_title", novel.name)
+                        putInt("user_progress", media.userProgress ?: 0)
+                    }
+                    putExtras(extras)
+                }
+                startActivity(intent)
+            }
         }
     }
 
-    fun onChapterClick(novel: ShowResponse, position: Int) {
-        val intent = Intent(requireContext(), NovelReaderActivity::class.java).apply {
-            putExtra("media", media)
-            putExtra("novel_title", novel.name)
-            putExtra("chapter_index", position)
-            putExtra("chapter_responses", ArrayList(currentChapterResponses ?: emptyList()))
-            putExtra("source_index", source)
+    /**
+     * Chapter sumber backend tidak bisa dibaca langsung (isi datang sebagai
+     * markdown dari endpoint chapter). Bila EPUB-nya sudah diunduh, buka berkas
+     * itu; kalau belum, tawarkan unduh dengan penjelasan singkat.
+     */
+    private fun openBackendChapter(novel: ShowResponse) {
+        findDownloadedEpub(novel)?.uri?.let { uri ->
+            openEpub(uri)
+            return
         }
-        startActivity(intent)
+        requireContext().customAlertDialog().apply {
+            setTitle(novel.name)
+            setMessage(getString(R.string.backend_novel_download_only))
+            setPosButton(R.string.download) {
+                downloadTrigger(
+                    NovelDownloadPackage(novel.link, novel.coverUrl.url, novel.name, novel.link)
+                )
+            }
+            setNegButton(R.string.cancel)
+            show()
+        }
+    }
+
+    private fun openEpub(uri: Uri) {
+        startActivity(Intent(requireContext(), NovelReaderActivity::class.java).apply { data = uri })
     }
 
     fun onBackFromChapters() {
@@ -523,7 +554,7 @@ class NovelReadFragment : Fragment(),
         loaded = true
 
         val isLnReader = source in 0 until model.novelSources.names.size &&
-                model.novelSources[source] is app.anilovers.parsers.novel.LnReaderNovelParser
+                model.novelSources[source] is LnReaderNovelParser
         if (isLnReader) {
             sourceRequested = true
             binding.mediaSourceRecycler.post { headerAdapter.startLoading() }
@@ -598,7 +629,7 @@ class NovelReadFragment : Fragment(),
             headerAdapter.startLoading()
 
             val isLnReader = source in 0 until model.novelSources.names.size
-                    && model.novelSources[source] is app.anilovers.parsers.novel.LnReaderNovelParser
+                    && model.novelSources[source] is LnReaderNovelParser
 
             if (isLnReader) {
                 lifecycleScope.launch(Dispatchers.IO) {

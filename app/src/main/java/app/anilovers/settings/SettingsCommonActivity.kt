@@ -16,6 +16,8 @@ import app.anilovers.connections.anilist.Anilist
 import app.anilovers.connections.anilovers.AniloversAuth
 import app.anilovers.connections.anilovers.AniloversBackendClient
 import app.anilovers.parsers.AnimeSources
+import app.anilovers.parsers.MangaSources
+import app.anilovers.parsers.NovelSources
 import app.anilovers.databinding.DialogSetPasswordBinding
 import app.anilovers.databinding.DialogUserAgentBinding
 import app.anilovers.download.DownloadsManager
@@ -327,7 +329,11 @@ class SettingsCommonActivity : SettingsScreenActivity() {
             toast(getString(R.string.backend_url_saved, AniloversBackendClient.baseUrl))
             onSaved()
             // Parser yang sudah ada memegang instance API lama, jadi daftar source dibuat ulang.
-            lifecycleScope.launch { AnimeSources.initFromBackend() }
+            lifecycleScope.launch {
+                AnimeSources.initFromBackend()
+                MangaSources.initFromBackend()
+                NovelSources.initFromBackend()
+            }
         }
 
         customAlertDialog().apply {

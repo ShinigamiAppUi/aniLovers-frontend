@@ -175,6 +175,7 @@ class App : Application(), GraphProvider<AppGraph> {
                 delay(1500)
                 mangaExtensionManager.findAvailableExtensions()
             }
+            MangaSources.initFromBackend()
             MangaSources.init(mangaExtensionManager.installedExtensionsFlow, mangaExtensionManager)
         }
         applicationScope.launch(Dispatchers.IO) {
@@ -183,6 +184,7 @@ class App : Application(), GraphProvider<AppGraph> {
                 delay(1500)
                 novelExtensionManager.findAvailableExtensions()
             }
+            NovelSources.initFromBackend()
             NovelSources.init(novelExtensionManager.allInstalledExtensionsFlow)
         }
         applicationScope.launch(Dispatchers.IO) {

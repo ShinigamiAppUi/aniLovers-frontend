@@ -260,15 +260,36 @@ class NovelDownloaderService : Service() {
             }
             return
         }
-        if (task.lnReaderParser != null) {
-            downloadHtmlChapter(task)
-        } else {
-            downloadEpub(task)
+        when {
+            task.lnReaderParser != null -> {
+                val parser = task.lnReaderParser
+                downloadChapterEpub(task) { link -> parser.loadChapterHtml(link) }
+            }
+            task.backendNovelParser != null -> {
+                val parser = task.backendNovelParser
+                downloadChapterEpub(task) { link ->
+                    // Sumber backend mengirim JSON (contentMarkdown); parser yang
+                    // mengubahnya jadi HTML siap dipaketkan jadi EPUB.
+                    parser.chapterHtml(link)
+                        ?: throw IllegalStateException(
+                            "Chapter backend tidak bisa diambil (cek login dan Kuota Key Member)"
+                        )
+                }
+            }
+            else -> downloadEpub(task)
         }
     }
 
-    private suspend fun downloadHtmlChapter(task: DownloadTask) {
-        val parser = task.lnReaderParser ?: return
+    /**
+     * Memaketkan satu chapter teks menjadi `0.epub` lewat [HtmlToEpubUtils].
+     * [htmlProvider] memisahkan cara mengambil HTML dari sumbernya, sehingga
+     * chapter dari plugin LnReader dan dari backend AniLovers memakai alur simpan
+     * yang sama.
+     */
+    private suspend fun downloadChapterEpub(
+        task: DownloadTask,
+        htmlProvider: suspend (String) -> String
+    ) {
         try {
             withContext(Dispatchers.Main) {
                 val notifi = hasNotificationPermission()
@@ -279,7 +300,7 @@ class NovelDownloaderService : Service() {
                 }
                 
                 val html = withContext(Dispatchers.IO) {
-                    parser.loadChapterHtml(task.downloadLink)
+                    htmlProvider(task.downloadLink)
                 }
                 
                 val directory = getSubDirectory(
@@ -529,6 +550,8 @@ class NovelDownloaderService : Service() {
         val coverUrl: String? = null,
         val retries: Int = 2,
         val lnReaderParser: app.anilovers.parsers.novel.LnReaderNovelParser? = null,
+        /** Diisi bila chapter berasal dari source backend AniLovers. */
+        val backendNovelParser: app.anilovers.parsers.BackendNovelParser? = null,
     )
 
     companion object {

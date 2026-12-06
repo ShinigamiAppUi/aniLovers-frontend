@@ -52,6 +52,34 @@ data class ApiResponse<T>(
     val data: T
 )
 
+/** Satu chapter pada `GET v1/manga/:id/chapters` (dipakai juga oleh novel). */
+data class MangaChapterResponse(
+    val id: String? = null,
+    val chapterNumber: Double? = null,
+    val title: String? = null,
+    val translatorUrl: String? = null,
+    val publishedAt: String? = null
+)
+
+/** Satu halaman manga pada payload chapter; [url] bisa relatif ke base URL backend. */
+data class ChapterPageResponse(
+    val url: String? = null,
+    val order: Int? = null
+)
+
+/**
+ * Payload `GET v1/chapters/:chapterId` (guarded, butuh sesi backend).
+ *
+ * [type] bernilai `manga` (isi [pages]) atau `novel` (isi [contentMarkdown]).
+ */
+data class ChapterViewResponse(
+    val type: String? = null,
+    val chapterNumber: Double? = null,
+    val title: String? = null,
+    val pages: List<ChapterPageResponse>? = null,
+    val contentMarkdown: String? = null
+)
+
 /**
  * Status entitlement pengguna (premium). Field yang relevan untuk gate: [noAds]
  * dan [isVipActive]. Nama field mengikuti backend apa adanya (`isVipActive`, bukan
@@ -127,6 +155,32 @@ interface AniloversBackendApi {
         @Query("type") type: String = "anime",
         @Query("limit") limit: Int = 50
     ): ApiResponse<List<AnimeSearchResponse>>
+
+    /** Daftar source manga aktif (`v1/public/sources/manga`). */
+    @GET("v1/public/sources/manga")
+    suspend fun getMangaSources(): ApiResponse<List<SourceResponse>>
+
+    /** Daftar source novel aktif (`v1/public/sources/novel`). */
+    @GET("v1/public/sources/novel")
+    suspend fun getNovelSources(): ApiResponse<List<SourceResponse>>
+
+    /**
+     * Daftar chapter satu manga/novel (publik). `id` adalah UUID media dari
+     * hasil `v1/search`, bukan UUID source.
+     */
+    @GET("v1/manga/{id}/chapters")
+    suspend fun getMangaChapters(
+        @Path("id") mangaId: String
+    ): ApiResponse<List<MangaChapterResponse>>
+
+    /**
+     * Isi satu chapter: `pages[]` untuk manga, `contentMarkdown` untuk novel.
+     * Guarded — butuh `Authorization: Bearer <token>` dan potong Key Member.
+     */
+    @GET("v1/chapters/{chapterId}")
+    suspend fun getChapter(
+        @Path("chapterId") chapterId: String
+    ): ApiResponse<ChapterViewResponse>
 
     /**
      * Episode satu anime. Bila [resolveEpisodeId] diisi, backend me-resolve URL
@@ -262,6 +316,18 @@ object AniloversBackendClient {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(AniloversBackendApi::class.java)
+    }
+
+    /**
+     * Menjadikan URL dari backend absolut. Backend mengirim path relatif untuk
+     * halaman chapter (`/v1/proxy/image?...`), sedangkan pemuat gambar butuh URL
+     * lengkap.
+     */
+    fun absoluteUrl(path: String): String {
+        val trimmed = path.trim()
+        if (trimmed.isEmpty()) return trimmed
+        if (trimmed.contains("://")) return trimmed
+        return baseUrl.trimEnd('/') + "/" + trimmed.trimStart('/')
     }
 
     /**

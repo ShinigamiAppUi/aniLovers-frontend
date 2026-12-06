@@ -1084,6 +1084,7 @@ Non quae tempore quo provident laudantium qui illo dolor vel quia dolor et exerc
     <string name="backend_url_hint">http://host:port/</string>
     <string name="backend_url_dialog_desc">Kosongkan atau tekan Reset untuk memakai bawaan build (%1$s). Perubahan langsung dipakai tanpa rebuild.</string>
     <string name="backend_url_saved">Backend URL: %1$s</string>
+    <string name="backend_novel_download_only">Chapter dari sumber backend hanya tersedia sebagai EPUB. Unduh chapter ini dulu, lalu buka dari sumber \"Downloaded\".</string>
     <string name="backend_google_client_id">Google Client ID</string>
     <string name="backend_google_client_id_desc">Client ID OAuth untuk login anilovers (Google only)</string>
     <string name="backend_google_client_id_hint">xxxxx.apps.googleusercontent.com</string>
