@@ -191,6 +191,22 @@ class LanguageMapper {
             }
         }
 
+        /**
+         * Nama bahasa untuk label source backend. Backend memakai kode seperti
+         * `sub_indo` / `sub_eng` / `dub_eng`, jadi akhiran kode diambil dulu
+         * sebelum dipetakan lewat [getLanguageName].
+         */
+        fun getSourceLanguageName(raw: String): String {
+            val clean = cleanLangString(raw)
+            if (clean.isEmpty()) return "Unknown"
+            val code = when {
+                clean == "id" || clean == "indonesian" || clean.endsWith("indo") -> "id"
+                clean == "en" || clean == "english" || clean.endsWith("eng") -> "en"
+                else -> clean.substringAfterLast('_')
+            }
+            return getLanguageName(code)
+        }
+
         fun getLanguageCode(language: String): String {
             val clean = cleanLangString(language)
             if (clean.isEmpty() || clean == "all" || clean == "multi") return "all"

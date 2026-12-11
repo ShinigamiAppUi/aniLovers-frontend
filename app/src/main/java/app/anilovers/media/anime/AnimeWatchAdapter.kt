@@ -85,7 +85,7 @@ class AnimeWatchAdapter(
     fun updateSelectedSource(newIndex: Int) {
         val b = _binding ?: return
         if (newIndex in 0 until watchSources.names.size) {
-            val displayNames = watchSources.names.filter { it != "Local" }
+            val (displayNames, _) = languageEntries(watchSources)
             b.mediaSource.setAdapter(
                 ArrayAdapter(
                     fragment.requireContext(),
@@ -93,7 +93,7 @@ class AnimeWatchAdapter(
                     displayNames
                 )
             )
-            b.mediaSource.setText(watchSources.names[newIndex], false)
+            b.mediaSource.setText(languageLabelOf(watchSources, newIndex), false)
             watchSources[newIndex].apply {
                 this.selectDub = media.selected!!.preferDub
                 b.mediaSourceTitle.text = showUserText
@@ -194,7 +194,7 @@ class AnimeWatchAdapter(
         setLanguageList(media.selected!!.langIndex, source)
         updateScanlatorDropdown()
 
-        val displayNames = watchSources.names.filter { it != "Local" }
+        val (displayNames, languageIndexes) = languageEntries(watchSources)
         binding.mediaSource.setAdapter(
             ArrayAdapter(
                 fragment.requireContext(),
@@ -204,7 +204,7 @@ class AnimeWatchAdapter(
         )
 
         if (watchSources.names.isNotEmpty() && source in watchSources.names.indices) {
-            binding.mediaSource.setText(watchSources.names[source], false)
+            binding.mediaSource.setText(languageLabelOf(watchSources, source), false)
             watchSources[source].apply {
                 this.selectDub = media.selected!!.preferDub
                 binding.mediaSourceTitle.text = showUserText
@@ -214,7 +214,7 @@ class AnimeWatchAdapter(
         }
         binding.mediaSourceTitle.isSelected = true
         binding.mediaSource.setOnItemClickListener { _, _, i, _ ->
-            val actualIndex = watchSources.names.indexOf(displayNames[i])
+            val actualIndex = languageIndexes.getOrNull(i) ?: return@setOnItemClickListener
             val isOffline = watchSources.isDownloadedSource(actualIndex)
             fragment.onSourceChange(actualIndex).apply {
                 binding.mediaSourceTitle.text = showUserText
@@ -767,12 +767,11 @@ class AnimeWatchAdapter(
     }
 
     private fun tryAutoSelectNextSource(binding: ItemMediaSourceBinding) {
-        if (binding.mediaSource.adapter.count > media.selected!!.sourceIndex + 1) {
-            val nextIndex = media.selected!!.sourceIndex + 1
-            binding.mediaSource.setText(
-                binding.mediaSource.adapter
-                    .getItem(nextIndex).toString(), false
-            )
+        val (labels, indexes) = languageEntries(watchSources)
+        val currentPos = indexes.indexOf(media.selected!!.sourceIndex)
+        if (currentPos in 0 until labels.size - 1) {
+            val nextIndex = indexes[currentPos + 1]
+            binding.mediaSource.setText(labels[currentPos + 1], false)
             fragment.onSourceChange(nextIndex).apply {
                 binding.mediaSourceTitle.text = showUserText
                 showUserTextListener =
@@ -785,6 +784,28 @@ class AnimeWatchAdapter(
             fragment.loadEpisodes(nextIndex, false)
         }
     }
+
+    /**
+     * Daftar bahasa unik dari source yang tersedia, berpasangan dengan indeks
+     * source pertama untuk bahasa itu. Dropdown tidak lagi menampilkan nama
+     * source karena chapter diambil dari database backend.
+     */
+    private fun languageEntries(sources: WatchSources): Pair<List<String>, List<Int>> {
+        val labels = mutableListOf<String>()
+        val indexes = mutableListOf<Int>()
+        sources.names.forEachIndexed { index, name ->
+            if (name == "Local") return@forEachIndexed
+            val label = languageLabelOf(sources, index)
+            if (labels.none { it.equals(label, ignoreCase = true) }) {
+                labels.add(label)
+                indexes.add(index)
+            }
+        }
+        return labels to indexes
+    }
+
+    private fun languageLabelOf(sources: WatchSources, index: Int): String =
+        LanguageMapper.getSourceLanguageName(sources[index].language)
 
     private fun setLanguageList(lang: Int, source: Int) {
         val binding = _binding

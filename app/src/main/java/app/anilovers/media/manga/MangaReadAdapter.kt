@@ -152,7 +152,7 @@ class MangaReadAdapter(
         setLanguageList(media.selected!!.langIndex, source)
         updateScanlatorDropdown()
         if (mangaReadSources.names.isNotEmpty() && source in 0 until mangaReadSources.names.size) {
-            binding.mediaSource.setText(mangaReadSources.names[source])
+            binding.mediaSource.setText(languageLabelOf(mangaReadSources, source))
             mangaReadSources[source].apply {
                 binding.mediaSourceTitle.text = showUserText
                 showUserTextListener = { MainScope().launch { binding.mediaSourceTitle.text = it } }
@@ -162,7 +162,7 @@ class MangaReadAdapter(
         media.selected?.scanlators?.let {
             hiddenScanlators.addAll(it)
         }
-        val displayNames = mangaReadSources.names.filter { it != "Local" }
+        val (displayNames, languageIndexes) = languageEntries(mangaReadSources)
         binding.mediaSource.setAdapter(
             ArrayAdapter(
                 fragment.requireContext(),
@@ -172,7 +172,7 @@ class MangaReadAdapter(
         )
         binding.mediaSourceTitle.isSelected = true
         binding.mediaSource.setOnItemClickListener { _, _, i, _ ->
-            val actualIndex = mangaReadSources.names.indexOf(displayNames[i])
+            val actualIndex = languageIndexes.getOrNull(i) ?: return@setOnItemClickListener
             fragment.onSourceChange(actualIndex).apply {
                 binding.mediaSourceTitle.text = showUserText
                 showUserTextListener = { MainScope().launch { binding.mediaSourceTitle.text = it } }
@@ -533,12 +533,11 @@ class MangaReadAdapter(
         binding.faqbutton.isGone = sourceFound
 
         if (!sourceFound && PrefManager.getVal(PrefName.SearchSources)) {
-            if (binding.mediaSource.adapter.count > media.selected!!.sourceIndex + 1) {
-                val nextIndex = media.selected!!.sourceIndex + 1
-                binding.mediaSource.setText(
-                    binding.mediaSource.adapter.getItem(nextIndex).toString(),
-                    false
-                )
+            val (labels, indexes) = languageEntries(mangaReadSources)
+            val currentPos = indexes.indexOf(media.selected!!.sourceIndex)
+            if (currentPos in 0 until labels.size - 1) {
+                val nextIndex = indexes[currentPos + 1]
+                binding.mediaSource.setText(labels[currentPos + 1], false)
                 fragment.onSourceChange(nextIndex).apply {
                     binding.mediaSourceTitle.text = showUserText
                     showUserTextListener = { MainScope().launch { binding.mediaSourceTitle.text = it } }
@@ -549,7 +548,31 @@ class MangaReadAdapter(
                 fragment.loadChapters(nextIndex, invalidate)
             }
         }
-    }    private fun setLanguageList(lang: Int, source: Int) {
+    }
+
+    /**
+     * Daftar bahasa unik dari source yang tersedia, berpasangan dengan indeks
+     * source pertama untuk bahasa itu. Dropdown tidak lagi menampilkan nama
+     * source karena chapter diambil dari database backend.
+     */
+    private fun languageEntries(sources: MangaReadSources): Pair<List<String>, List<Int>> {
+        val labels = mutableListOf<String>()
+        val indexes = mutableListOf<Int>()
+        sources.names.forEachIndexed { index, name ->
+            if (name == "Local") return@forEachIndexed
+            val label = languageLabelOf(sources, index)
+            if (labels.none { it.equals(label, ignoreCase = true) }) {
+                labels.add(label)
+                indexes.add(index)
+            }
+        }
+        return labels to indexes
+    }
+
+    private fun languageLabelOf(sources: MangaReadSources, index: Int): String =
+        LanguageMapper.getSourceLanguageName(sources[index].language)
+
+    private fun setLanguageList(lang: Int, source: Int) {
         val binding = _binding
         if (mangaReadSources is MangaSources) {
             val parser = mangaReadSources[source] as? DynamicMangaParser
