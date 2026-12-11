@@ -1,0 +1,115 @@
+name: Build APK (manual)
+
+# Workflow ini khusus untuk membuat APK uji coba (nonton video, baca manga)
+# tanpa perlu rilis resmi. Jalankan dari tab Actions -> "Build APK (manual)"
+# -> Run workflow, lalu unduh APK dari bagian Artifacts.
+#
+# Default: flavor fdroid, build type debug. APK debug ditandatangani dengan
+# debug keystore sehingga bisa langsung dipasang di HP. Flavor google butuh
+# applicationId "app.anilovers" di app/google-services.json; build type
+# debug memakai suffix ".beta", jadi pakai release kalau ingin flavor google.
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: 'Flavor'
+        type: choice
+        options:
+          - fdroid
+          - google
+        default: fdroid
+      build_type:
+        description: 'Build type'
+        type: choice
+        options:
+          - debug
+          - release
+        default: debug
+  push:
+    branches:
+      - 'freebuff/**'
+    paths-ignore:
+      - '**.md'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CI: true
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Tentukan nama task Gradle
+        id: variant
+        shell: bash
+        env:
+          IN_VARIANT: ${{ inputs.variant }}
+          IN_TYPE: ${{ inputs.build_type }}
+        run: |
+          VARIANT="${IN_VARIANT:-fdroid}"
+          TYPE="${IN_TYPE:-debug}"
+          CAP_V="$(tr '[:lower:]' '[:upper:]' <<< "${VARIANT:0:1}")${VARIANT:1}"
+          CAP_T="$(tr '[:lower:]' '[:upper:]' <<< "${TYPE:0:1}")${TYPE:1}"
+          TASK=":app:assemble${CAP_V}${CAP_T}"
+          echo "task=$TASK" >> "$GITHUB_OUTPUT"
+          echo "dir=app/build/outputs/apk/${VARIANT}/${TYPE}" >> "$GITHUB_OUTPUT"
+          echo "name=anilovers-${VARIANT}-${TYPE}" >> "$GITHUB_OUTPUT"
+          echo "Memakai task $TASK"
+
+      - name: Assemble APK
+        run: ./gradlew ${{ steps.variant.outputs.task }} --no-daemon --stacktrace
+
+      - name: Buat daftar checksum
+        if: success()
+        shell: bash
+        run: |
+          cd "${{ steps.variant.outputs.dir }}"
+          sha256sum *.apk > sha256sums.txt
+          cat sha256sums.txt
+
+      - name: Upload APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.variant.outputs.name }}
+          path: |
+            ${{ steps.variant.outputs.dir }}/*.apk
+            ${{ steps.variant.outputs.dir }}/sha256sums.txt
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload laporan build saat gagal
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-reports
+          path: |
+            app/build/reports/**
+            app/build/outputs/logs/**
+          if-no-files-found: ignore
+          retention-days: 7
