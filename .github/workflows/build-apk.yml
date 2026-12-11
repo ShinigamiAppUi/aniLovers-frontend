@@ -26,11 +26,15 @@ on:
           - debug
           - release
         default: debug
+  # Push yang mengubah file workflow ini ikut membangun sekali dari branch
+  # tersebut, supaya perubahan workflow langsung terbukti jalan. Push biasa ke
+  # main tetap ditangani build-main.yml, jadi tidak ada build ganda.
   push:
     branches:
+      - main
       - 'freebuff/**'
-    paths-ignore:
-      - '**.md'
+    paths:
+      - '.github/workflows/build-apk.yml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -92,15 +96,51 @@ jobs:
           sha256sum *.apk > sha256sums.txt
           cat sha256sums.txt
 
-      - name: Upload APK
+      # Tiap ABI diunggah sebagai artifact sendiri, tidak digabung jadi satu.
+      # APK universal sengaja dilewati karena isinya gabungan semua ABI.
+      - name: Upload APK arm64-v8a
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.variant.outputs.name }}
-          path: |
-            ${{ steps.variant.outputs.dir }}/*.apk
-            ${{ steps.variant.outputs.dir }}/sha256sums.txt
+          name: ${{ steps.variant.outputs.name }}-arm64-v8a
+          path: ${{ steps.variant.outputs.dir }}/app-arm64-v8a-*.apk
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload APK armeabi-v7a
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.variant.outputs.name }}-armeabi-v7a
+          path: ${{ steps.variant.outputs.dir }}/app-armeabi-v7a-*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload APK x86
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.variant.outputs.name }}-x86
+          path: ${{ steps.variant.outputs.dir }}/app-x86-*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload APK x86_64
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.variant.outputs.name }}-x86_64
+          path: ${{ steps.variant.outputs.dir }}/app-x86_64-*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload daftar checksum
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.variant.outputs.name }}-sha256
+          path: ${{ steps.variant.outputs.dir }}/sha256sums.txt
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Upload laporan build saat gagal
