@@ -532,12 +532,13 @@ class MangaReadAdapter(
         binding.sourceNotFound.isGone = sourceFound
         binding.faqbutton.isGone = sourceFound
 
-        if (!sourceFound && PrefManager.getVal(PrefName.SearchSources)) {
-            val (labels, indexes) = languageEntries(mangaReadSources)
-            val currentPos = indexes.indexOf(media.selected!!.sourceIndex)
-            if (currentPos in 0 until labels.size - 1) {
-                val nextIndex = indexes[currentPos + 1]
-                binding.mediaSource.setText(labels[currentPos + 1], false)
+        if (!sourceFound) {
+            // Coba source lain dalam bahasa yang sama sampai ada chapter.
+            val group = mangaReadSources.indexesWithSameLanguage(media.selected!!.sourceIndex)
+            val currentPos = group.indexOf(media.selected!!.sourceIndex)
+            if (currentPos in 0 until group.size - 1) {
+                val nextIndex = group[currentPos + 1]
+                binding.mediaSource.setText(languageLabelOf(mangaReadSources, nextIndex), false)
                 fragment.onSourceChange(nextIndex).apply {
                     binding.mediaSourceTitle.text = showUserText
                     showUserTextListener = { MainScope().launch { binding.mediaSourceTitle.text = it } }

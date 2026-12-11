@@ -760,18 +760,19 @@ class AnimeWatchAdapter(
         binding.sourceNotFound.isGone = sourceFound
         binding.faqbutton.isGone = sourceFound
 
-        if (!sourceFound && PrefManager.getVal(PrefName.SearchSources) && autoSelect) {
+        if (!sourceFound && autoSelect) {
             tryAutoSelectNextSource(binding)
         }
         binding.mediaSource.setOnClickListener { autoSelect = false }
     }
 
     private fun tryAutoSelectNextSource(binding: ItemMediaSourceBinding) {
-        val (labels, indexes) = languageEntries(watchSources)
-        val currentPos = indexes.indexOf(media.selected!!.sourceIndex)
-        if (currentPos in 0 until labels.size - 1) {
-            val nextIndex = indexes[currentPos + 1]
-            binding.mediaSource.setText(labels[currentPos + 1], false)
+        // Coba source lain dalam bahasa yang sama sampai ada episode.
+        val group = watchSources.indexesWithSameLanguage(media.selected!!.sourceIndex)
+        val currentPos = group.indexOf(media.selected!!.sourceIndex)
+        if (currentPos in 0 until group.size - 1) {
+            val nextIndex = group[currentPos + 1]
+            binding.mediaSource.setText(languageLabelOf(watchSources, nextIndex), false)
             fragment.onSourceChange(nextIndex).apply {
                 binding.mediaSourceTitle.text = showUserText
                 showUserTextListener =

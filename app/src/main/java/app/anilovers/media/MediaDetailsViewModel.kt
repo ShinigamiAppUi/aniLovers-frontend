@@ -1153,11 +1153,26 @@ class MediaDetailsViewModel : ViewModel() {
     }
 
     suspend fun autoSearchNovels(media: Media) {
-        val source = novelSources[media.selected?.sourceIndex ?: 0]
+        val start = media.selected?.sourceIndex ?: 0
+        // Coba tiap source dalam bahasa yang sama sampai ada hasil.
+        val candidates = novelSources.indexesWithSameLanguage(start)
         tryWithSuspend(post = true) {
-            if (source != null) {
-                novelResponses.postValue(source.sortedSearch(media))
+            for (idx in candidates) {
+                val source = novelSources[idx] ?: continue
+                val results = source.sortedSearch(media)
+                if (results.isNotEmpty()) {
+                    if (idx != start) {
+                        val selected = loadSelected(media)
+                        selected.sourceIndex = idx
+                        selected.server = null
+                        saveSelected(media.id, selected)
+                        media.selected = selected
+                    }
+                    novelResponses.postValue(results)
+                    return@tryWithSuspend
+                }
             }
+            novelResponses.postValue(emptyList())
         }
     }
 

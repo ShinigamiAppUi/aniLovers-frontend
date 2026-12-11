@@ -153,7 +153,9 @@ interface AniloversBackendApi {
         @Query("q") query: String,
         @Query("source") source: String? = null,
         @Query("type") type: String = "anime",
-        @Query("limit") limit: Int = 50
+        @Query("limit") limit: Int = 50,
+        /** ID AniList: backend mencocokkan media lewat ID ini, bukan judul. */
+        @Query("anilist_id") anilistId: Int? = null
     ): ApiResponse<List<AnimeSearchResponse>>
 
     /** Daftar source manga aktif (`v1/public/sources/manga`). */

@@ -19,6 +19,7 @@ import app.anilovers.databinding.ItemNovelHeaderBinding
 import app.anilovers.media.Media
 import app.anilovers.parsers.ShowResponse
 import app.anilovers.loadImage
+import app.anilovers.others.LanguageMapper
 import app.anilovers.parsers.NovelReadSources
 import app.anilovers.others.webview.CookieCatcher
 import app.anilovers.settings.FAQActivity
@@ -119,9 +120,9 @@ class NovelReadAdapter(
     private fun setupNovelSourceSelection(binding: ItemNovelHeaderBinding, search: () -> Boolean) {
         val source = media.selected!!.sourceIndex.let { if (it >= novelReadSources.names.size) 0 else it }
         if (novelReadSources.names.isNotEmpty() && source in 0 until novelReadSources.names.size) {
-            binding.mediaSource.setText(novelReadSources.names[source], false)
+            binding.mediaSource.setText(languageLabelOf(novelReadSources, source), false)
         }
-        val displayNames = novelReadSources.names.filter { it != "Local" }
+        val (displayNames, languageIndexes) = languageEntries(novelReadSources)
         binding.mediaSource.setAdapter(
             ArrayAdapter(
                 fragment.requireContext(),
@@ -132,12 +133,33 @@ class NovelReadAdapter(
         updateLayoutForSource(binding, source)
 
         binding.mediaSource.setOnItemClickListener { _, _, i, _ ->
-            val actualIndex = novelReadSources.names.indexOf(displayNames[i])
+            val actualIndex = languageIndexes.getOrNull(i) ?: return@setOnItemClickListener
             fragment.onSourceChange(actualIndex)
             updateLayoutForSource(binding, actualIndex)
             search()
         }
     }
+
+    /**
+     * Daftar bahasa unik dari source novel, berpasangan dengan indeks source
+     * pertama untuk bahasa itu.
+     */
+    private fun languageEntries(sources: NovelReadSources): Pair<List<String>, List<Int>> {
+        val labels = mutableListOf<String>()
+        val indexes = mutableListOf<Int>()
+        sources.names.forEachIndexed { index, name ->
+            if (name == "Local") return@forEachIndexed
+            val label = languageLabelOf(sources, index)
+            if (labels.none { it.equals(label, ignoreCase = true) }) {
+                labels.add(label)
+                indexes.add(index)
+            }
+        }
+        return labels to indexes
+    }
+
+    private fun languageLabelOf(sources: NovelReadSources, index: Int): String =
+        sources[index]?.let { LanguageMapper.getSourceLanguageName(it.language) } ?: "Unknown"
 
     private fun isLocalSource(idx: Int): Boolean {
         if (idx !in novelReadSources.names.indices) return false

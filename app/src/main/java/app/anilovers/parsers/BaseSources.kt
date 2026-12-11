@@ -220,4 +220,21 @@ abstract class BaseSources {
     fun saveResponse(i: Int, mediaId: Int, response: ShowResponse) {
         get(i)?.saveShowResponse(mediaId, response, true)
     }
+
+    /**
+     * Indeks source yang bahasanya sama dengan [i], termasuk [i] sendiri.
+     * Dipakai untuk mencoba source lain dalam bahasa yang sama saat chapter
+     * dari satu source kosong.
+     */
+    fun indexesWithSameLanguage(i: Int): List<Int> {
+        if (i !in names.indices) return listOf(i)
+        val target = get(i)?.language ?: return listOf(i)
+        val out = mutableListOf<Int>()
+        names.indices.forEach { idx ->
+            if (names[idx] == "Local") return@forEach
+            val parser = get(idx) ?: return@forEach
+            if (parser.language.equals(target, ignoreCase = true)) out.add(idx)
+        }
+        return out.ifEmpty { listOf(i) }
+    }
 }

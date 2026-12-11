@@ -4,6 +4,7 @@ import app.anilovers.FileUrl
 import app.anilovers.connections.anilovers.AniloversBackendApi
 import app.anilovers.connections.anilovers.AniloversBackendClient
 import app.anilovers.connections.anilovers.SourceResponse
+import app.anilovers.media.Media
 import app.anilovers.util.Logger
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
@@ -46,6 +47,38 @@ class BackendMangaParser(
         source.baseUrl?.takeIf { it.isNotBlank() } ?: AniloversBackendClient.baseUrl
 
     override val language: String = source.language?.takeIf { it.isNotBlank() } ?: "English"
+
+    /**
+     * Cari media lewat ID AniList lebih dulu supaya tidak menebak judul.
+     * Kalau ID tidak ada atau media tidak ada di backend, jatuh ke pencarian
+     * judul biasa.
+     */
+    override suspend fun autoSearch(mediaObj: Media): ShowResponse? {
+        if (loadSavedShowResponse(mediaObj.id) != null) return super.autoSearch(mediaObj)
+        mediaObj.id.toIntOrNull()?.let { anilistId ->
+            try {
+                val response = api.searchAnime(
+                    query = "",
+                    anilistId = anilistId,
+                    type = MEDIA_TYPE,
+                    limit = 1
+                )
+                val match = response.data.firstOrNull()
+                if (response.success && match != null) {
+                    val found = ShowResponse(
+                        name = match.titleRomaji,
+                        link = match.id,
+                        coverUrl = FileUrl.get(match.posterUrl) ?: FileUrl(defaultImage)
+                    )
+                    saveShowResponse(mediaObj.id, found, true)
+                    return found
+                }
+            } catch (e: Exception) {
+                Logger.log("BackendMangaParser autoSearch anilist error: ${e.message}")
+            }
+        }
+        return super.autoSearch(mediaObj)
+    }
 
     override suspend fun search(query: String): List<ShowResponse> = withContext(Dispatchers.IO) {
         try {

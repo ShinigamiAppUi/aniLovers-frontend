@@ -4,6 +4,7 @@ import app.anilovers.FileUrl
 import app.anilovers.connections.anilovers.AniloversBackendApi
 import app.anilovers.connections.anilovers.AniloversBackendClient
 import app.anilovers.connections.anilovers.SourceResponse
+import app.anilovers.media.Media
 import app.anilovers.util.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,6 +41,38 @@ class BackendNovelParser(
     override val language: String = source.language?.takeIf { it.isNotBlank() } ?: "English"
 
     override val volumeRegex: Regex = Regex("""\b(?:volume|vol)\s*(\d+)""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Cari novel lewat ID AniList lebih dulu supaya tidak menebak judul.
+     * Kalau ID tidak ada atau novel tidak ada di backend, jatuh ke pencarian
+     * judul biasa.
+     */
+    override suspend fun autoSearch(mediaObj: Media): ShowResponse? {
+        if (loadSavedShowResponse(mediaObj.id) != null) return super.autoSearch(mediaObj)
+        mediaObj.id.toIntOrNull()?.let { anilistId ->
+            try {
+                val response = api.searchAnime(
+                    query = "",
+                    anilistId = anilistId,
+                    type = "novel",
+                    limit = 1
+                )
+                val match = response.data.firstOrNull()
+                if (response.success && match != null) {
+                    val found = ShowResponse(
+                        name = match.titleRomaji,
+                        link = match.id,
+                        coverUrl = FileUrl.get(match.posterUrl) ?: FileUrl(defaultImage)
+                    )
+                    saveShowResponse(mediaObj.id, found, true)
+                    return found
+                }
+            } catch (e: Exception) {
+                Logger.log("BackendNovelParser autoSearch anilist error: ${e.message}")
+            }
+        }
+        return super.autoSearch(mediaObj)
+    }
 
     override suspend fun search(query: String): List<ShowResponse> = withContext(Dispatchers.IO) {
         try {
