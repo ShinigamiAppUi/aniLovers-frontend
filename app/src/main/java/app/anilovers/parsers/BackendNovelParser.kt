@@ -49,7 +49,8 @@ class BackendNovelParser(
      */
     override suspend fun autoSearch(mediaObj: Media): ShowResponse? {
         if (loadSavedShowResponse(mediaObj.id) != null) return super.autoSearch(mediaObj)
-        mediaObj.id.toIntOrNull()?.let { anilistId ->
+        val anilistId = mediaObj.id.takeIf { it > 0 }
+        if (anilistId != null) {
             try {
                 val response = api.searchAnime(
                     query = "",
