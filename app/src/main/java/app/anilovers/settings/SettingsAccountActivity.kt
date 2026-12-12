@@ -390,7 +390,12 @@ object AccountsScreen : SettingsScreen("accounts", R.string.accounts, R.drawable
                 labelText = { c ->
                     c.getString(if (AniloversAuth.isLoggedIn()) R.string.logout else R.string.login)
                 },
-                summaryText = { AniloversAuth.username().ifBlank { null } },
+                summaryText = {
+                    val name = AniloversAuth.username()
+                    if (name.isNotBlank()) name
+                    else if (AniloversAuth.webClientId().isBlank()) "Belum diatur: isi Google Client ID di Settings → Common"
+                    else "Login Google untuk fitur premium Anilovers"
+                },
                 onClick = { host, _ ->
                     if (AniloversAuth.isLoggedIn()) {
                         // logout() memanggil backend dulu (best-effort), jadi perlu coroutine.
