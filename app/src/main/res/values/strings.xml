@@ -29,6 +29,9 @@
     <string name="slogan">The NEW Best Anime &amp; Manga app for Android.</string>
 
     <string name="login">Login</string>
+    <string name="login_with_google">Login with Google</string>
+    <string name="login_failed">Login failed</string>
+    <string name="login_client_id_missing">Google Client ID is not set. Fill it in Settings → Common.</string>
     <string name="logout">Logout</string>
 
     <string name="dantotsu" translatable="false">https://dantotsu.app/</string>

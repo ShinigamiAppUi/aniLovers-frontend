@@ -35,6 +35,7 @@ import app.anilovers.torrent.TorrentServerManager
 import app.anilovers.addons.torrent.TorrentServerService
 import app.anilovers.connections.MediaServiceType
 import app.anilovers.connections.anilist.Anilist
+import app.anilovers.connections.anilovers.AniloversAuth
 import app.anilovers.connections.mapping.IdMapper
 import app.anilovers.connections.anilist.AnilistHomeViewModel
 import app.anilovers.databinding.ActivityMainBinding
@@ -736,7 +737,7 @@ class MainActivity : AppCompatActivity() {
                         if (app.anilovers.connections.comick.Comick.token != null) HomeFragment() else LoginFragment()
                     }
                     MediaServiceType.ANILIST -> {
-                        if (Anilist.token != null) HomeFragment() else LoginFragment()
+                        if (Anilist.token != null || AniloversAuth.isLoggedIn()) HomeFragment() else LoginFragment()
                     }
                 }
                 2 -> return if (service == MediaServiceType.MANGABAKA) {

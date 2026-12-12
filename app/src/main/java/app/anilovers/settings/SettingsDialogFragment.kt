@@ -14,6 +14,7 @@ import app.anilovers.R
 import app.anilovers.Refresh
 import app.anilovers.connections.MediaServiceType
 import app.anilovers.connections.anilist.Anilist
+import app.anilovers.connections.anilovers.AniloversAuth
 import app.anilovers.connections.comick.Comick
 import app.anilovers.connections.mal.MAL
 import app.anilovers.connections.mangabaka.MangaBaka
@@ -175,7 +176,7 @@ class SettingsDialogFragment : BottomSheetDialogFragment() {
             PageType.HOME -> NoInternet::class.java to OfflineFragment::class.java.name
             PageType.OfflineMANGA -> MainActivity::class.java to MangaFragment::class.java.name
             PageType.OfflineHOME -> MainActivity::class.java to
-                if (Anilist.token != null) HomeFragment::class.java.name else LoginFragment::class.java.name
+                if (Anilist.token != null || AniloversAuth.isLoggedIn()) HomeFragment::class.java.name else LoginFragment::class.java.name
             PageType.OfflineANIME -> MainActivity::class.java to AnimeFragment::class.java.name
         }
         return Intent(currentActivity, targetClass).putExtra("FRAGMENT_CLASS_NAME", fragmentName)

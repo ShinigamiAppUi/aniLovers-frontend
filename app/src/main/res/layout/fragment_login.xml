@@ -37,18 +37,19 @@
 
         <Button
             android:id="@+id/loginButton"
-            android:layout_width="156dp"
+            android:layout_width="wrap_content"
             android:layout_height="64dp"
             android:layout_gravity="bottom|center_horizontal"
             android:layout_marginTop="32dp"
             android:layout_marginBottom="16dp"
             android:backgroundTint="?attr/colorPrimaryContainer"
             android:fontFamily="@font/poppins_bold"
-            android:text="@string/login"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:text="@string/login_with_google"
             android:textColor="?attr/colorOnPrimaryContainer"
             app:cornerRadius="16dp"
-            app:icon="@drawable/ic_anilist"
-            app:iconTint="?attr/colorOnPrimaryContainer" />
+            app:icon="@drawable/ic_google" />
 
         <LinearLayout
             android:layout_width="wrap_content"
