@@ -3,6 +3,8 @@ package app.anilovers.parsers
 import app.anilovers.FileUrl
 import app.anilovers.connections.anilovers.AniloversBackendApi
 import app.anilovers.connections.anilovers.AniloversBackendClient
+import app.anilovers.connections.anilovers.ReadAccess
+import app.anilovers.connections.anilovers.ReadAccessReason
 import app.anilovers.connections.anilovers.SourceResponse
 import app.anilovers.media.Media
 import app.anilovers.util.Logger
@@ -10,6 +12,7 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import retrofit2.HttpException
 
 /** Nomor chapter dari backend (float) menjadi teks tanpa desimal yang tidak perlu. */
 internal fun formatChapterNumber(value: Double?): String {
@@ -149,9 +152,15 @@ class BackendMangaParser(
             val response = api.getChapter(chapterLink)
             // Chapter novel tidak punya halaman gambar; jangan kirim halaman kosong
             // sebagai gambar rusak ke reader.
-            if (!response.success || response.data.type == TYPE_NOVEL) {
+            if (!response.success) {
+                // Endpoint membalas 200 dengan success=false tanpa kode HTTP yang
+                // bisa dipetakan; laporkan sebagai kegagalan umum.
+                ReadAccess.fail(ReadAccessReason.UNKNOWN)
+                emptyList()
+            } else if (response.data.type == TYPE_NOVEL) {
                 emptyList()
             } else {
+                ReadAccess.clear()
                 response.data.pages.orEmpty().mapNotNull { page ->
                     val url = page.url?.takeIf { it.isNotBlank() }
                         ?: return@mapNotNull null
@@ -159,6 +168,12 @@ class BackendMangaParser(
                     MangaImage(AniloversBackendClient.absoluteUrl(url))
                 }
             }
+        } catch (e: HttpException) {
+            // 401 = belum login, 403 = Key Member habis. Sebabnya disimpan supaya
+            // pembaca bisa menampilkan pesan, bukan halaman kosong.
+            ReadAccess.fail(ReadAccessReason.of(e.code()))
+            Logger.log("BackendMangaParser loadImages HTTP ${e.code()}")
+            emptyList()
         } catch (e: Exception) {
             Logger.log("BackendMangaParser loadImages error: ${e.message}")
             emptyList()

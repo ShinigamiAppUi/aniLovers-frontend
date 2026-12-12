@@ -811,6 +811,19 @@ class MediaDetailsViewModel : ViewModel() {
     private var episode = MutableLiveData<Episode?>(null)
     fun getEpisode(): LiveData<Episode?> = episode
 
+    /**
+     * SEpisode untuk memuat server video. Episode yang tersimpan di cache lama bisa
+     * tidak punya sEpisode; tanpa objek ini loadVideoServers() tidak pernah dipanggil
+     * dan daftar server kosong ("No streams available"). Bangun dari data Episode
+     * sebagai cadangan supaya cache lama tetap bisa diputar.
+     */
+    private fun sEpisodeOf(ep: Episode): eu.kanade.tachiyomi.animesource.model.SEpisode =
+        ep.sEpisode ?: eu.kanade.tachiyomi.animesource.model.SEpisode.create().apply {
+            url = ep.link ?: ""
+            name = ep.title?.takeIf { it.isNotBlank() } ?: ep.number
+            episode_number = ep.number.toFloatOrNull() ?: -1f
+        }
+
     suspend fun loadEpisodeVideos(ep: Episode, i: Int, post: Boolean = true) {
         val link = ep.link ?: return
         if (!ep.allStreams || ep.extractors.isNullOrEmpty()) {
@@ -821,21 +834,19 @@ class MediaDetailsViewModel : ViewModel() {
             ep.extractors = list.toMutableList()
             watchSources?.get(i)?.apply {
                 if (!post && !allowsPreloading) return@apply
-                ep.sEpisode?.let {
-                    loadByVideoServers(link, ep.extra, it) { extractor ->
-                        if (extractor.videos.isNotEmpty()) {
-                            // servers arrive from parallel loads; unguarded writes dropped some
-                            synchronized(list) {
-                                val existingIdx = list.indexOfFirst { it.server.name == extractor.server.name }
-                                if (existingIdx != -1) {
-                                    list[existingIdx] = extractor
-                                } else {
-                                    list.add(extractor)
-                                }
-                                ep.extractors = list.toMutableList()
+                loadByVideoServers(link, ep.extra, sEpisodeOf(ep)) { extractor ->
+                    if (extractor.videos.isNotEmpty()) {
+                        // servers arrive from parallel loads; unguarded writes dropped some
+                        synchronized(list) {
+                            val existingIdx = list.indexOfFirst { it.server.name == extractor.server.name }
+                            if (existingIdx != -1) {
+                                list[existingIdx] = extractor
+                            } else {
+                                list.add(extractor)
                             }
-                            ep.extractorCallback?.invoke(extractor)
+                            ep.extractors = list.toMutableList()
                         }
+                        ep.extractorCallback?.invoke(extractor)
                     }
                 }
                 ep.extractorCallback = null
@@ -935,12 +946,10 @@ class MediaDetailsViewModel : ViewModel() {
             Log.d("AnimeDownloader", "Loading Video Server for episode: ${ep.number}, selected server: $server")
             val loaded = watchSources?.get(selected.sourceIndex)?.let {
                 if (!post && !it.allowsPreloading) null
-                else ep.sEpisode?.let { it1 ->
-                    it.loadSingleVideoServer(
-                        server, link, ep.extra,
-                        it1, post
-                    )
-                }
+                else it.loadSingleVideoServer(
+                    server, link, ep.extra,
+                    sEpisodeOf(ep), post
+                )
             } ?: return false
             // Copy-on-write: the player and the selector iterate ep.extractors on the main
             // thread while this preload runs on IO; adding in place threw
@@ -1121,6 +1130,8 @@ class MediaDetailsViewModel : ViewModel() {
     ): Boolean {
 
         return tryWithSuspend(true) {
+            // Sebab kegagalan lama tidak boleh terbawa ke chapter berikutnya.
+            app.anilovers.connections.anilovers.ReadAccess.clear()
             chapter.addImages(
                 mangaReadSources?.get(selected.sourceIndex)
                     ?.loadImages(chapter.link, chapter.sChapter) ?: return@tryWithSuspend false

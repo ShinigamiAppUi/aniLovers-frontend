@@ -116,6 +116,17 @@ class BackendAnimeParser(
                         link = episode.id,
                         title = episode.title,
                         thumbnail = FileUrl.get(episode.thumbnailUrl),
+                        // MediaDetailsViewModel.loadEpisodeVideos() hanya memanggil
+                        // loadVideoServers() bila sEpisode tidak null. Tanpa objek ini
+                        // daftar server selalu kosong ("No streams available").
+                        sEpisode = SEpisode.create().apply {
+                            url = episode.id
+                            name = episode.title?.trim()
+                                ?.takeIf { it.isNotBlank() }
+                                ?: "Episode ${episode.episodeNumber}"
+                            episode_number = episode.episodeNumber.toFloat()
+                            preview_url = episode.thumbnailUrl
+                        },
                         // animeLink disimpan supaya loadVideoServers bisa minta
                         // resolve per episode tanpa memuat ulang seluruh daftar.
                         extra = buildMap {

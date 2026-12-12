@@ -48,6 +48,7 @@ import app.anilovers.GesturesListener
 import app.anilovers.NoPaddingArrayAdapter
 import app.anilovers.R
 import app.anilovers.connections.anilist.Anilist
+import app.anilovers.connections.anilovers.ReadAccess
 import app.anilovers.connections.crashlytics.CrashlyticsInterface
 import app.anilovers.connections.discord.Discord
 import app.anilovers.connections.discord.RPCManager
@@ -278,7 +279,19 @@ class MangaReaderActivity : AppCompatActivity() {
                 chapter,
                 media.selected!!
             )
+            reportEmptyChapter(chapter)
         }
+    }
+
+    /**
+     * Chapter dari backend bisa kosong karena belum login (401) atau Key Member
+     * habis (403). Tampilkan sebabnya, supaya pembaca tidak hanya melihat halaman
+     * putih tanpa penjelasan.
+     */
+    private fun reportEmptyChapter(chap: MangaChapter?) {
+        if (chap == null || chap.images().isNotEmpty()) return
+        val reason = ReadAccess.lastFailure ?: return
+        runOnUiThread { snackString(getString(reason.messageRes), this) }
     }
 
     private fun shouldAutoSaveChapterZero(chapterStr: String): Boolean =
